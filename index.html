@@ -1,0 +1,3512 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,user-scalable=no">
+<title>星際基地建造：整數四則計算精熟戰（四上第08單元）</title>
+<!-- 載入 Tailwind CSS 與 Google Fonts -->
+<script src="https://cdn.tailwindcss.com"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@600;700;800;900&family=Noto+Sans+TC:wght@500;700;900&display=swap" rel="stylesheet">
+<style>
+  /* 全域字體與基礎防捲動設定 */
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body {
+    font-family: 'Noto Sans TC', 'Inter', 'PingFang TC', 'Microsoft JhengHei', sans-serif;
+    margin: 0;
+    min-height: 100vh;
+    background: radial-gradient(ellipse at 50% 0%, #1E293B 0%, #0F172A 55%, #020617 100%);
+    color: #0F172A;
+    overflow-x: hidden;
+  }
+  .hidden { display: none !important; }
+  .math-font {
+    font-family: 'Inter', 'Noto Sans TC', monospace;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: 0.03em;
+  }
+
+  /* 遊戲化立體按鈕質感 */
+  .g-btn {
+    transition: transform 0.12s ease, filter 0.12s ease, box-shadow 0.12s ease;
+    user-select: none;
+  }
+  .g-btn:hover { filter: brightness(1.06); }
+  .g-btn:active { transform: translateY(3px); box-shadow: 0 1px 0 rgba(0,0,0,0.28) !important; }
+  .g-btn:disabled { opacity: 0.55; cursor: not-allowed; transform: none; }
+
+  /* 專屬大顆數字鍵盤按鍵 */
+  .kpad-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 54px;
+    border-radius: 16px;
+    font-size: 24px;
+    font-weight: 900;
+    border: 2px solid #CBD5E1;
+    background: linear-gradient(180deg, #FFFFFF 0%, #F1F5F9 100%);
+    color: #0F172A;
+    box-shadow: 0 4px 0 #94A3B8;
+    cursor: pointer;
+    user-select: none;
+    transition: transform 0.08s ease, background 0.1s ease;
+  }
+  .kpad-btn:active { transform: translateY(3px); box-shadow: 0 1px 0 #94A3B8; background: #E2E8F0; }
+  .kpad-btn.act-clear {
+    background: linear-gradient(180deg, #FEE2E2 0%, #FECACA 100%);
+    border-color: #F87171;
+    color: #991B1B;
+    box-shadow: 0 4px 0 #DC2626;
+    font-size: 18px;
+  }
+  .kpad-btn.act-back {
+    background: linear-gradient(180deg, #FEF3C7 0%, #FDE68A 100%);
+    border-color: #F59E0B;
+    color: #92400E;
+    box-shadow: 0 4px 0 #D97706;
+    font-size: 20px;
+  }
+  .kpad-btn.act-submit {
+    background: linear-gradient(180deg, #22C55E 0%, #15803D 100%);
+    border-color: #4ADE80;
+    color: #FFFFFF;
+    box-shadow: 0 4px 0 #14532D;
+    font-size: 20px;
+  }
+
+  /* 星空閃爍動畫 */
+  @keyframes twinkle {
+    0%, 100% { opacity: 0.28; transform: scale(0.9); }
+    50% { opacity: 1; transform: scale(1.2); }
+  }
+  .star-tw { animation: twinkle 3s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+
+  /* 突破大爆擊金色閃光與彈跳動畫 */
+  @keyframes burstPop {
+    0% { opacity: 0; transform: scale(0.55) translateY(28px); }
+    55% { opacity: 1; transform: scale(1.06) translateY(-6px); }
+    100% { opacity: 1; transform: scale(1) translateY(0); }
+  }
+  @keyframes goldenPulse {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(250, 204, 21, 0.7), 0 10px 30px rgba(245, 158, 11, 0.4); }
+    50% { box-shadow: 0 0 0 10px rgba(250, 204, 21, 0), 0 10px 38px rgba(251, 191, 36, 0.7); }
+  }
+  .burst-anim { animation: burstPop 0.48s cubic-bezier(0.18, 0.89, 0.32, 1.28); }
+  .golden-pulse { animation: goldenPulse 1.8s ease-in-out infinite; }
+
+  /* 基地建造零件升空特效 */
+  @keyframes floatBadge {
+    0% { opacity: 0; transform: translate(-50%, 16px) scale(0.75); }
+    20% { opacity: 1; transform: translate(-50%, -8px) scale(1.1); }
+    85% { opacity: 1; transform: translate(-50%, -48px) scale(1); }
+    100% { opacity: 0; transform: translate(-50%, -76px) scale(0.92); }
+  }
+  .float-part {
+    position: absolute;
+    left: 50%;
+    top: 42%;
+    pointer-events: none;
+    animation: floatBadge 1.5s ease-out forwards;
+    white-space: nowrap;
+    z-index: 25;
+  }
+
+  /* 火箭發射動畫 */
+  @keyframes rocketIdle {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-4px); }
+  }
+  @keyframes rocketLaunch {
+    0% { transform: translateY(0) scale(1); }
+    18% { transform: translateY(6px) scale(1.02); }
+    100% { transform: translateY(-420px) scale(0.85); }
+  }
+  .rocket-launch { animation: rocketLaunch 2.6s cubic-bezier(0.45, 0.02, 0.85, 0.35) forwards; }
+  .flame-flicker { animation: rocketIdle 0.14s ease-in-out infinite; }
+
+  /* 能源核心旋轉與進度光澤 */
+  @keyframes barShimmer {
+    0% { background-position: -200% 0; }
+    100% { background-position: 200% 0; }
+  }
+  .energy-fill {
+    background: linear-gradient(90deg, #06B6D4 0%, #38BDF8 30%, #FDE047 50%, #22C55E 75%, #06B6D4 100%);
+    background-size: 200% 100%;
+    animation: barShimmer 3.5s linear infinite;
+    transition: width 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  /* 手寫草稿紙容器 */
+  .pad-canvas {
+    touch-action: none;
+    display: block;
+    width: 100%;
+    height: 100%;
+    cursor: crosshair;
+  }
+  .pad-grid {
+    background-color: #FFFDF7;
+    background-image:
+      linear-gradient(to right, rgba(148,163,184,0.22) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(148,163,184,0.22) 1px, transparent 1px);
+    background-size: 24px 24px;
+  }
+
+  /* 自訂捲軸美化 */
+  .nice-scroll::-webkit-scrollbar { width: 6px; height: 6px; }
+  .nice-scroll::-webkit-scrollbar-thumb { background: #64748B; border-radius: 999px; }
+  .nice-scroll::-webkit-scrollbar-track { background: transparent; }
+
+  /* 表格基礎 */
+  table.dash-tbl { width: 100%; border-collapse: collapse; font-size: 14px; }
+  table.dash-tbl th, table.dash-tbl td { padding: 8px 10px; border-bottom: 1px solid #E2E8F0; text-align: left; vertical-align: middle; }
+  table.dash-tbl th { background: #F1F5F9; color: #1E3A8A; font-weight: 900; position: sticky; top: 0; z-index: 2; }
+
+  /* 全螢幕劇院模式 */
+  body.is-fs .main-wrap { max-width: 100% !important; padding: 8px 14px !important; }
+  body.is-fs .space-stage-svg { max-height: 68vh !important; }
+
+  @media (max-width: 640px) {
+    .kpad-btn { min-height: 48px; font-size: 21px; }
+  }
+</style>
+</head>
+<body class="text-slate-900">
+
+<!-- 頂部工具列 -->
+<header class="sticky top-0 z-40 bg-slate-900/95 backdrop-blur border-b border-cyan-500/40 text-white shadow-lg">
+  <div class="max-w-7xl mx-auto px-3 py-2 flex flex-wrap items-center justify-between gap-2">
+    <div class="flex items-center gap-2 font-black text-base sm:text-lg tracking-wide">
+      <span class="text-xl">🚀</span>
+      <span class="bg-gradient-to-r from-cyan-300 via-white to-amber-300 bg-clip-text text-transparent">星際基地建造・整數四則計算</span>
+    </div>
+    <div class="flex flex-wrap items-center gap-1.5 sm:gap-2">
+      <button id="conn-b" onclick="openCfgModal()" title="點擊檢查或設定 Firebase 雲端連線"
+        class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-extrabold bg-slate-800 border border-slate-500 text-amber-300 cursor-pointer hover:bg-slate-700">
+        🟡 連線中
+      </button>
+      <button id="btn-fs" onclick="toggleFS()" class="hidden g-btn px-2.5 py-1.5 rounded-xl bg-slate-700 text-xs font-extrabold shadow">⛶ 全螢幕</button>
+      <button id="btn-mute" onclick="toggleMute()" class="g-btn px-2.5 py-1.5 rounded-xl bg-slate-700 text-xs font-extrabold shadow">🔊 音效</button>
+      <button onclick="manualSync()" class="g-btn px-2.5 py-1.5 rounded-xl bg-amber-600 text-xs font-extrabold shadow">🔄 同步</button>
+      <button id="btn-end-game" onclick="askEndGame()" class="hidden g-btn px-2.5 py-1.5 rounded-xl bg-rose-600 text-xs font-extrabold shadow">🏆 結束頒獎</button>
+      <button id="btn-dash" onclick="openDash()" class="hidden g-btn px-2.5 py-1.5 rounded-xl bg-purple-600 text-xs font-extrabold shadow">📡 弱點雷達</button>
+      <button onclick="openCfgModal()" class="g-btn px-2.5 py-1.5 rounded-xl bg-slate-700 text-xs font-extrabold shadow">⚙️ 設定</button>
+      <button onclick="goHome()" class="g-btn px-2.5 py-1.5 rounded-xl bg-red-600 text-xs font-extrabold shadow">🏠 首頁</button>
+    </div>
+  </div>
+</header>
+
+<!-- 煙火彩帶畫布 & 浮動提示 -->
+<canvas id="conf-cv" class="fixed inset-0 pointer-events-none z-50 hidden"></canvas>
+<div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-[95] hidden bg-slate-900/95 text-amber-300 border-2 border-amber-400/70 px-5 py-2.5 rounded-full text-sm sm:text-base font-black shadow-2xl whitespace-nowrap max-w-[92vw] truncate"></div>
+
+<!-- ===================================================================== -->
+<!-- 1. 首頁：選擇老師 / 學生角色 -->
+<!-- ===================================================================== -->
+<main id="v-home" class="main-wrap max-w-5xl mx-auto px-3 sm:px-5 py-6 sm:py-10">
+  <div class="bg-slate-900/80 backdrop-blur border-2 border-cyan-400/40 rounded-3xl p-5 sm:p-8 text-center text-white shadow-2xl relative overflow-hidden">
+    <!-- 首頁頂部星際徽章 -->
+    <div class="inline-flex items-center gap-2 bg-amber-400/20 border border-amber-300/60 text-amber-200 px-4 py-1 rounded-full text-xs sm:text-sm font-black mb-3">
+      <span>🛸</span> 國小四上數學・第 08 單元「整數四則計算」（活動 1～5 完整涵蓋）
+    </div>
+
+    <!-- 主視覺 SVG -->
+    <div class="max-w-md mx-auto my-2">
+      <svg viewBox="0 0 420 135" class="w-full h-auto drop-shadow-lg">
+        <defs>
+          <linearGradient id="hMars" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#F97316"/><stop offset="100%" stop-color="#9A3412"/></linearGradient>
+        </defs>
+        <circle cx="40" cy="30" r="2" fill="#FEF08A" class="star-tw"/>
+        <circle cx="110" cy="18" r="1.5" fill="#FFF" class="star-tw" style="animation-delay:0.8s"/>
+        <circle cx="330" cy="22" r="2.2" fill="#7DD3FC" class="star-tw" style="animation-delay:1.4s"/>
+        <circle cx="390" cy="48" r="1.8" fill="#FEF08A" class="star-tw" style="animation-delay:0.4s"/>
+        <circle cx="355" cy="42" r="24" fill="#38BDF8" opacity="0.22"/>
+        <circle cx="355" cy="42" r="15" fill="#0EA5E9"/>
+        <ellipse cx="355" cy="42" rx="28" ry="6" fill="none" stroke="#BAE6FD" stroke-width="2" transform="rotate(-14 355 42)"/>
+        <!-- 火星地表 -->
+        <path d="M0,108 Q210,72 420,108 L420,135 L0,135 Z" fill="url(#hMars)"/>
+        <!-- 迷你圓頂與核心塔 -->
+        <path d="M85,98 A40,34 0 0,1 165,98 Z" fill="#38BDF8" fill-opacity="0.72" stroke="#E0F2FE" stroke-width="2.5"/>
+        <rect x="108" y="84" width="34" height="14" rx="4" fill="#0F172A" opacity="0.5"/>
+        <rect x="195" y="48" width="24" height="50" rx="5" fill="#E2E8F0" stroke="#334155" stroke-width="2"/>
+        <circle cx="207" cy="42" r="12" fill="#FDE047" stroke="#F59E0B" stroke-width="2.5"/>
+        <!-- 火箭 -->
+        <g transform="translate(275, 42)">
+          <path d="M0,-28 C12,-14 14,12 12,34 L-12,34 C-14,12 -12,-14 0,-28 Z" fill="#F8FAFC" stroke="#0F172A" stroke-width="2"/>
+          <path d="M0,-28 C7,-18 10,-8 10,-2 L-10,-2 C-10,-8 -7,-18 0,-28 Z" fill="#EF4444"/>
+          <circle cx="0" cy="12" r="6" fill="#38BDF8" stroke="#1E3A8A" stroke-width="2"/>
+          <polygon points="-12,20 -22,36 -10,34" fill="#EF4444"/>
+          <polygon points="12,20 22,36 10,34" fill="#EF4444"/>
+          <polygon points="-6,34 0,48 6,34" fill="#F59E0B"/>
+        </g>
+      </svg>
+    </div>
+
+    <h1 class="text-3xl sm:text-5xl font-black tracking-tight mb-2">
+      <span class="bg-gradient-to-r from-cyan-300 via-sky-200 to-amber-300 bg-clip-text text-transparent">星際基地建造</span>
+    </h1>
+    <p class="text-slate-200 text-sm sm:text-base font-bold max-w-2xl mx-auto leading-relaxed mb-5">
+      全班化身太空工程師，合作解開<b>動態換數字</b>的四則計算訂單，一起建造火箭飛向星海！<br class="hidden sm:inline">
+      沒有單題倒數壓力，答錯自動啟動<b>溫柔步驟提示＋填空鷹架</b>；克服錯題連對 2 題立刻觸發 <span class="text-amber-300 font-black">🔥 3 倍黃金大爆擊</span>！
+    </p>
+
+    <!-- 5 大防挫敗核心亮點膠囊 -->
+    <div class="flex flex-wrap justify-center gap-2 mb-6 text-xs font-extrabold">
+      <span class="bg-cyan-500/20 border border-cyan-400/50 text-cyan-200 px-3 py-1 rounded-full">⏳ 無單題倒數</span>
+      <span class="bg-emerald-500/20 border border-emerald-400/50 text-emerald-200 px-3 py-1 rounded-full">🔁 動態換數字防背答案</span>
+      <span class="bg-amber-500/20 border border-amber-400/50 text-amber-200 px-3 py-1 rounded-full">🪜 步驟填空鷹架</span>
+      <span class="bg-purple-500/20 border border-purple-400/50 text-purple-200 px-3 py-1 rounded-full">✍️ 內建透明手寫草稿紙</span>
+      <span class="bg-rose-500/20 border border-rose-400/50 text-rose-200 px-3 py-1 rounded-full">📡 老師弱點診斷雷達</span>
+    </div>
+
+    <!-- 老師與學生雙入口卡片 -->
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-4 max-w-3xl mx-auto">
+      <button onclick="openLobby()" class="g-btn text-left bg-gradient-to-br from-sky-900 to-indigo-950 border-2 border-cyan-400 rounded-2xl p-5 shadow-xl hover:border-amber-300">
+        <div class="flex items-center gap-3 mb-2">
+          <div class="text-4xl">👩‍🏫</div>
+          <div>
+            <div class="text-xl font-black text-cyan-200">我是老師（開房投影）</div>
+            <div class="text-xs font-bold text-slate-300">星際總部大螢幕・控場與診斷</div>
+          </div>
+        </div>
+        <p class="text-sm text-slate-200/90 font-semibold leading-relaxed mb-3">
+          建立 4 碼房號與 QR Code、投影 6 階段進化基地與「突破大爆擊」廣播牆，課末揭曉多元榮譽頒獎台與題型弱點雷達！
+        </p>
+        <span class="inline-flex items-center gap-1 bg-cyan-500 text-slate-950 font-black px-4 py-2 rounded-xl text-sm shadow">🚀 建立建造基地房間</span>
+      </button>
+
+      <button onclick="showJoin()" class="g-btn text-left bg-gradient-to-br from-emerald-900 to-teal-950 border-2 border-emerald-400 rounded-2xl p-5 shadow-xl hover:border-amber-300">
+        <div class="flex items-center gap-3 mb-2">
+          <div class="text-4xl">🧑‍🚀</div>
+          <div>
+            <div class="text-xl font-black text-emerald-200">我是學生（加入建造）</div>
+            <div class="text-xs font-bold text-slate-300">平板個人節奏・專屬數字鍵盤</div>
+          </div>
+        </div>
+        <p class="text-sm text-slate-200/90 font-semibold leading-relaxed mb-3">
+          自選星等接單解題，內建大顆數字鍵盤與手指草稿紙，不顯示全班排名，安心把不會的題型真正練到會！
+        </p>
+        <span class="inline-flex items-center gap-1 bg-emerald-400 text-slate-950 font-black px-4 py-2 rounded-xl text-sm shadow">🔧 登陸太空基地開工</span>
+      </button>
+    </div>
+
+    <div id="home-mode-tip" class="mt-5 text-xs font-bold text-slate-300"></div>
+  </div>
+</main>
+
+<!-- ===================================================================== -->
+<!-- 2. 學生加入頁 -->
+<!-- ===================================================================== -->
+<section id="v-join" class="hidden main-wrap max-w-md mx-auto px-4 py-8">
+  <div class="bg-white rounded-3xl border-4 border-emerald-400 p-6 shadow-2xl">
+    <div class="text-center mb-4">
+      <div class="text-5xl mb-1">🧑‍🚀</div>
+      <h2 class="text-2xl font-black text-slate-900">登陸星際基地</h2>
+      <p class="text-xs font-bold text-slate-500 mt-1">輸入房號與真實座號姓名，隨時斷線都能接續進度！</p>
+    </div>
+    <div class="space-y-3">
+      <div>
+        <label class="block text-sm font-black text-indigo-900 mb-1">4 碼數字房號</label>
+        <input id="in-room" type="text" maxlength="6" inputmode="numeric" placeholder="例如：4826"
+          class="w-full px-4 py-3 border-2 border-slate-300 rounded-xl text-xl font-black tracking-widest text-center focus:border-blue-600 focus:outline-none">
+      </div>
+      <div class="grid grid-cols-3 gap-2.5">
+        <div>
+          <label class="block text-sm font-black text-indigo-900 mb-1">座號</label>
+          <input id="in-seat" type="text" maxlength="2" inputmode="numeric" placeholder="1~99"
+            class="w-full px-3 py-3 border-2 border-slate-300 rounded-xl text-lg font-black text-center focus:border-blue-600 focus:outline-none">
+        </div>
+        <div class="col-span-2">
+          <label class="block text-sm font-black text-indigo-900 mb-1">姓名</label>
+          <input id="in-name" type="text" maxlength="10" placeholder="例如：王小宇"
+            class="w-full px-3 py-3 border-2 border-slate-300 rounded-xl text-lg font-black focus:border-blue-600 focus:outline-none">
+        </div>
+      </div>
+      <button id="btn-join" onclick="stuJoin()"
+        class="g-btn w-full mt-2 bg-gradient-to-b from-emerald-500 to-emerald-700 text-white text-lg font-black py-3.5 rounded-2xl shadow-[0_5px_0_#064E3B]">
+        🚀 報到登陸，準備建造！
+      </button>
+      <div id="join-msg" class="text-center text-sm font-black text-rose-600 min-h-[20px]"></div>
+    </div>
+  </div>
+</section>
+
+<!-- ===================================================================== -->
+<!-- 3. 老師開房大廳 -->
+<!-- ===================================================================== -->
+<section id="v-lobby" class="hidden main-wrap max-w-6xl mx-auto px-3 sm:px-5 py-5">
+  <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 items-start">
+    <!-- 左：參數設定 -->
+    <div class="bg-white rounded-3xl border-4 border-cyan-400 p-5 shadow-2xl">
+      <div class="flex items-center justify-between flex-wrap gap-2 mb-3">
+        <h2 class="text-2xl font-black text-slate-900">🏫 星際總部開房大廳</h2>
+        <span class="bg-amber-100 text-amber-800 border border-amber-400 px-3 py-0.5 rounded-full text-xs font-black">合作建造模式</span>
+      </div>
+
+      <!-- 基地總能量目標 -->
+      <div class="mb-4">
+        <label class="block text-sm font-black text-indigo-950 mb-2">全班合作目標：基地建造總能量（每題依星等 +1～+3，突破大爆擊 ×3！）</label>
+        <div class="grid grid-cols-4 gap-2" id="goal-grid">
+          <button type="button" id="tg-60" onclick="setGoalPreset(60)" class="g-btn p-2.5 rounded-xl border-2 border-slate-300 bg-slate-50 text-center font-black">
+            <div class="text-lg">60</div><div class="text-[11px] text-slate-500">體驗場</div>
+          </button>
+          <button type="button" id="tg-120" onclick="setGoalPreset(120)" class="g-btn p-2.5 rounded-xl border-2 border-orange-500 bg-orange-50 text-orange-700 text-center font-black">
+            <div class="text-lg">120</div><div class="text-[11px] text-orange-600">推薦標準</div>
+          </button>
+          <button type="button" id="tg-180" onclick="setGoalPreset(180)" class="g-btn p-2.5 rounded-xl border-2 border-slate-300 bg-slate-50 text-center font-black">
+            <div class="text-lg">180</div><div class="text-[11px] text-slate-500">進階建造</div>
+          </button>
+          <button type="button" id="tg-240" onclick="setGoalPreset(240)" class="g-btn p-2.5 rounded-xl border-2 border-slate-300 bg-slate-50 text-center font-black">
+            <div class="text-lg">240</div><div class="text-[11px] text-slate-500">長時挑戰</div>
+          </button>
+        </div>
+        <div class="flex gap-2 mt-2">
+          <input id="in-custom-goal" type="number" min="15" max="1000" step="5" placeholder="或自訂總能量（測試可輸入 20）"
+            class="flex-1 px-3 py-2 border-2 border-slate-300 rounded-xl text-sm font-black focus:border-blue-600 focus:outline-none">
+          <button type="button" onclick="applyCustomGoal()" class="g-btn px-4 py-2 rounded-xl bg-slate-700 text-white text-sm font-black shadow">套用</button>
+        </div>
+      </div>
+
+      <!-- 練習活動範圍 -->
+      <div class="mb-4">
+        <label class="block text-sm font-black text-indigo-950 mb-1.5">課本第 08 單元題型範圍（全動態換數字）</label>
+        <select id="in-scope" class="w-full px-3 py-2.5 border-2 border-slate-300 rounded-xl text-sm sm:text-base font-black bg-white focus:border-blue-600 focus:outline-none">
+          <option value="all">全部綜合：活動 1～5＋練習百分百（12 種題型）</option>
+          <option value="a1">活動 1：加減兩步驟的併式（美食展、書店、公車、找零）</option>
+          <option value="a2">活動 2：乘除兩步驟的併式（包子店、園遊會、平分色紙、電池）</option>
+          <option value="a3">活動 3：加減與乘的併式（動物園門票、冰淇淋、便當果汁、特價）</option>
+          <option value="a4">活動 4：加減與除的併式（哈密瓜、生日蛋糕、摺紙、打破雞蛋）</option>
+          <option value="a5">活動 5：四則混合・括號判斷・動動腦・練習百分百應用題</option>
+        </select>
+      </div>
+
+      <!-- 說明小卡 -->
+      <div class="bg-sky-50 border-2 border-sky-200 rounded-2xl p-3 mb-4 text-xs sm:text-sm font-bold text-sky-900 space-y-1">
+        <div>✅ 學生採個人節奏作答，<b>無單題倒數計時</b>，算慢也能穩穩解完。</div>
+        <div>✅ 同一種錯題型「<b>獨立連對 2 題（不同數字）</b>」即觸發 🔥<b>3 倍黃金大爆擊</b>！</div>
+        <div>✅ 連錯 2 次自動進入「<b>步驟填空模式</b>」牽著手算，徹底防止卡關放棄！</div>
+      </div>
+
+      <div class="flex flex-wrap gap-2">
+        <button onclick="startGame()" class="g-btn flex-1 min-w-[200px] bg-gradient-to-b from-emerald-500 to-emerald-700 text-white text-xl font-black py-3.5 rounded-2xl shadow-[0_5px_0_#064E3B]">
+          🚀 開始星際基地建造！
+        </button>
+        <button onclick="addBots()" class="g-btn bg-amber-500 text-slate-950 font-black px-4 py-3 rounded-2xl shadow-[0_4px_0_#B45309] text-sm">
+          🤖 +5 模擬學生
+        </button>
+        <button onclick="clearBots()" class="g-btn bg-slate-600 text-white font-black px-3 py-3 rounded-2xl shadow text-sm">
+          🗑️ 清除模擬
+        </button>
+      </div>
+    </div>
+
+    <!-- 右：QR Code 與報到名單 -->
+    <div class="bg-white rounded-3xl border-4 border-indigo-400 p-5 shadow-2xl text-center">
+      <div class="text-sm font-black text-slate-500">學生掃描 QR Code 或輸入房號加入</div>
+      <div id="l-code" class="math-font text-5xl sm:text-6xl font-black text-rose-600 tracking-[0.18em] my-1">----</div>
+      <div id="l-qr" class="mx-auto my-2 p-2.5 bg-white border-2 border-slate-200 rounded-2xl w-fit min-h-[168px] flex items-center justify-center"></div>
+      <div id="l-url" class="text-xs text-slate-500 break-all mb-2 px-2"></div>
+      <button onclick="copyUrl()" class="g-btn bg-blue-600 text-white font-black px-4 py-2 rounded-xl text-sm shadow">📋 複製學生加入連結</button>
+
+      <div class="mt-4 pt-3 border-t-2 border-dashed border-slate-200 text-left">
+        <div class="text-sm font-black text-indigo-950 mb-2">
+          已報到太空工程師：<span id="l-cnt" class="text-rose-600 text-lg">0</span> 人
+        </div>
+        <div id="l-chips" class="flex flex-wrap gap-1.5 max-h-48 overflow-y-auto nice-scroll">
+          <span class="text-slate-400 text-xs font-bold">尚無學生報到…</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===================================================================== -->
+<!-- 4. 主戰場：老師大螢幕進化基地 / 學生平板自選訂單作答 -->
+<!-- ===================================================================== -->
+<section id="v-battle" class="hidden main-wrap max-w-7xl mx-auto px-2 sm:px-4 py-3">
+
+  <!-- 老師端大螢幕佈局 -->
+  <div id="t-battle-wrap" class="hidden grid grid-cols-1 lg:grid-cols-12 gap-3 items-start">
+    <!-- 左 8 欄：6 階段演化星際基地舞台 -->
+    <div class="lg:col-span-8 space-y-3">
+      <div class="relative rounded-3xl overflow-hidden border-4 border-cyan-400/70 bg-slate-950 shadow-2xl">
+        <!-- 頂部合作進度條 -->
+        <div class="relative z-10 bg-slate-900/90 backdrop-blur px-4 py-3 border-b border-cyan-500/40 text-white">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-1.5">
+            <div class="flex items-center gap-2 font-black text-base sm:text-xl">
+              <span id="stage-badge" class="bg-cyan-500 text-slate-950 px-2.5 py-0.5 rounded-full text-xs sm:text-sm font-black">階段 1/6</span>
+              <span id="stage-name" class="text-amber-300">能量核心啟動中</span>
+            </div>
+            <div class="math-font font-black text-lg sm:text-2xl text-cyan-300">
+              <span id="e-cur">0</span> <span class="text-slate-400 text-base">/</span> <span id="e-tar">120</span> <span class="text-xs text-slate-300 font-bold">能量</span>
+              <span id="e-pct" class="ml-2 bg-slate-800 border border-cyan-400/50 text-amber-300 px-2.5 py-0.5 rounded-full text-sm">0%</span>
+            </div>
+          </div>
+          <!-- 進度條與 6 階段刻度點 -->
+          <div class="relative h-7 bg-slate-800 rounded-full border-2 border-white/60 overflow-hidden shadow-inner">
+            <div id="e-fill" class="energy-fill h-full rounded-full" style="width:0%"></div>
+            <div class="absolute inset-0 flex justify-between items-center px-[16.6%] pointer-events-none">
+              <span class="w-1 h-4 bg-slate-950/50 rounded"></span>
+              <span class="w-1 h-4 bg-slate-950/50 rounded"></span>
+              <span class="w-1 h-4 bg-slate-950/50 rounded"></span>
+              <span class="w-1 h-4 bg-slate-950/50 rounded"></span>
+            </div>
+          </div>
+          <div class="flex justify-between text-[10px] sm:text-xs font-extrabold text-slate-300 mt-1 px-1">
+            <span>①核心</span><span>②生態艙</span><span>③太陽能翼</span><span>④通訊塔</span><span>⑤發射台</span><span>⑥升空！</span>
+          </div>
+        </div>
+
+        <!-- 浮動「突破大爆擊」黃金廣播橫幅 -->
+        <div id="burst-banner" class="hidden absolute left-4 right-4 top-28 z-30 burst-anim golden-pulse bg-gradient-to-r from-amber-500 via-yellow-400 to-orange-500 text-slate-950 border-4 border-white rounded-2xl px-4 py-3 text-center shadow-2xl">
+          <div class="text-xs font-black tracking-widest uppercase">⚡ BREAKTHROUGH CRITICAL ×3 ⚡</div>
+          <div id="burst-banner-txt" class="text-lg sm:text-2xl font-black mt-0.5">🔥 突破大爆擊！</div>
+        </div>
+
+        <!-- 浮動能量加分層 -->
+        <div id="part-fx-layer" class="absolute inset-0 pointer-events-none z-20 overflow-hidden"></div>
+
+        <!-- 6 階段進化星際基地 SVG -->
+        <svg id="space-svg" class="space-stage-svg w-full h-auto block max-h-[520px]" viewBox="0 0 900 440" preserveAspectRatio="xMidYMid meet">
+          <defs>
+            <linearGradient id="cosSky" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#020617"/>
+              <stop offset="60%" stop-color="#0F172A"/>
+              <stop offset="100%" stop-color="#1E3A5F"/>
+            </linearGradient>
+            <linearGradient id="marsGround" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#EA580C"/>
+              <stop offset="45%" stop-color="#C2410C"/>
+              <stop offset="100%" stop-color="#7C2D12"/>
+            </linearGradient>
+            <radialGradient id="coreGlow" cx="50%" cy="50%" r="50%">
+              <stop offset="0%" stop-color="#FEF08A" stop-opacity="0.95"/>
+              <stop offset="55%" stop-color="#38BDF8" stop-opacity="0.5"/>
+              <stop offset="100%" stop-color="#38BDF8" stop-opacity="0"/>
+            </radialGradient>
+            <linearGradient id="domeGlass" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#BAE6FD" stop-opacity="0.88"/>
+              <stop offset="100%" stop-color="#0284C7" stop-opacity="0.45"/>
+            </linearGradient>
+          </defs>
+
+          <!-- 宇宙背景 -->
+          <rect x="0" y="0" width="900" height="440" fill="url(#cosSky)"/>
+          <!-- 閃爍星辰 -->
+          <g id="stars-bg">
+            <circle cx="70" cy="48" r="2.2" fill="#FFF" class="star-tw"/>
+            <circle cx="165" cy="92" r="1.8" fill="#FEF08A" class="star-tw" style="animation-delay:0.6s"/>
+            <circle cx="290" cy="40" r="2.5" fill="#7DD3FC" class="star-tw" style="animation-delay:1.2s"/>
+            <circle cx="420" cy="65" r="1.6" fill="#FFF" class="star-tw" style="animation-delay:1.8s"/>
+            <circle cx="560" cy="36" r="2.1" fill="#FEF08A" class="star-tw" style="animation-delay:0.3s"/>
+            <circle cx="670" cy="84" r="2.4" fill="#FFF" class="star-tw" style="animation-delay:1.5s"/>
+            <circle cx="810" cy="52" r="1.9" fill="#7DD3FC" class="star-tw" style="animation-delay:0.9s"/>
+            <circle cx="855" cy="140" r="2" fill="#FFF" class="star-tw" style="animation-delay:2.1s"/>
+            <circle cx="120" cy="175" r="1.5" fill="#BAE6FD" class="star-tw" style="animation-delay:1.1s"/>
+          </g>
+
+          <!-- 遠方藍色母星與行星 -->
+          <g transform="translate(765,105)">
+            <circle r="44" fill="#0EA5E9" opacity="0.18"/>
+            <circle r="30" fill="#0284C7"/>
+            <path d="M-18,-8 Q0,-22 20,-4 Q6,10 -18,-8 Z" fill="#22C55E" opacity="0.8"/>
+            <path d="M-4,12 Q10,6 22,16 Q6,26 -4,12 Z" fill="#4ADE80" opacity="0.75"/>
+            <ellipse rx="52" ry="11" fill="none" stroke="#E0F2FE" stroke-width="2.5" opacity="0.65" transform="rotate(-14)"/>
+          </g>
+
+          <!-- 遠山稜線 -->
+          <path d="M0,310 L130,248 L260,295 L410,235 L580,290 L730,242 L900,305 L900,440 L0,440 Z" fill="#7C2D12" opacity="0.6"/>
+          <!-- 前景火星地表 -->
+          <path d="M0,335 Q450,285 900,335 L900,440 L0,440 Z" fill="url(#marsGround)"/>
+          <!-- 基地平台基座 -->
+          <polygon points="105,375 795,375 835,412 65,412" fill="#334155" stroke="#94A3B8" stroke-width="3"/>
+          <line x1="150" y1="393" x2="750" y2="393" stroke="#FDE047" stroke-width="3" stroke-dasharray="18,14" opacity="0.7"/>
+
+          <!-- ① 能源核心塔 (始終可見，隨階段增強發光) -->
+          <g id="b-stage-1">
+            <rect x="405" y="315" width="90" height="62" rx="10" fill="#475569" stroke="#CBD5E1" stroke-width="3"/>
+            <rect x="425" y="218" width="50" height="100" rx="8" fill="#E2E8F0" stroke="#334155" stroke-width="3"/>
+            <rect x="435" y="232" width="30" height="72" rx="5" fill="#0F172A"/>
+            <rect id="core-bar-svg" x="439" y="294" width="22" height="10" rx="3" fill="#38BDF8"/>
+            <circle cx="450" cy="204" r="38" fill="url(#coreGlow)" id="core-glow-svg" opacity="0.45"/>
+            <circle cx="450" cy="204" r="19" fill="#FDE047" stroke="#F59E0B" stroke-width="4"/>
+            <text x="450" y="352" text-anchor="middle" font-size="13" font-weight="900" fill="#E0F2FE">核心塔</text>
+          </g>
+
+          <!-- ② 圓頂生態艙 (進度 >= 16%) -->
+          <g id="b-stage-2" opacity="0.16" style="transition: opacity 0.8s ease;">
+            <!-- 連接管道 -->
+            <rect x="330" y="346" width="78" height="22" fill="#64748B" stroke="#CBD5E1" stroke-width="2.5"/>
+            <!-- 生態球玻璃 -->
+            <path d="M168,376 A92,82 0 0,1 352,376 Z" fill="url(#domeGlass)" stroke="#E0F2FE" stroke-width="4"/>
+            <!-- 內部小樹與溫室 -->
+            <rect x="200" y="348" width="120" height="26" rx="5" fill="#15803D"/>
+            <rect x="220" y="328" width="8" height="24" fill="#78350F"/>
+            <circle cx="224" cy="318" r="18" fill="#4ADE80"/>
+            <rect x="275" y="322" width="9" height="28" fill="#78350F"/>
+            <circle cx="280" cy="310" r="22" fill="#22C55E"/>
+            <circle cx="272" cy="306" r="5" fill="#86EFAC"/>
+            <path d="M180,362 A80,68 0 0,1 260,305" fill="none" stroke="#FFFFFF" stroke-width="3" opacity="0.5" stroke-linecap="round"/>
+          </g>
+
+          <!-- ③ 太陽能雙翼陣列 (進度 >= 34%) -->
+          <g id="b-stage-3" opacity="0.12" style="transition: opacity 0.8s ease;">
+            <!-- 左太陽能板 -->
+            <g transform="translate(88, 252)">
+              <rect x="24" y="60" width="10" height="65" fill="#94A3B8"/>
+              <polygon points="-22,68 82,42 100,82 -4,108" fill="#1D4ED8" stroke="#93C5FD" stroke-width="3"/>
+              <line x1="12" y1="60" x2="30" y2="98" stroke="#60A5FA" stroke-width="2"/>
+              <line x1="48" y1="51" x2="66" y2="89" stroke="#60A5FA" stroke-width="2"/>
+              <line x1="-13" y1="88" x2="91" y2="62" stroke="#60A5FA" stroke-width="2"/>
+            </g>
+            <!-- 右太陽能板 -->
+            <g transform="translate(495, 300)">
+              <rect x="20" y="36" width="10" height="42" fill="#94A3B8"/>
+              <polygon points="-14,12 58,28 50,58 -22,42" fill="#1D4ED8" stroke="#93C5FD" stroke-width="3"/>
+              <line x1="10" y1="18" x2="2" y2="48" stroke="#60A5FA" stroke-width="2"/>
+              <line x1="34" y1="24" x2="26" y2="54" stroke="#60A5FA" stroke-width="2"/>
+            </g>
+          </g>
+
+          <!-- ④ 星際通訊雷達塔 (進度 >= 52%) -->
+          <g id="b-stage-4" opacity="0.12" style="transition: opacity 0.8s ease;">
+            <rect x="556" y="255" width="18" height="122" fill="#CBD5E1" stroke="#334155" stroke-width="2.5"/>
+            <polygon points="544,377 586,377 574,295 556,295" fill="#94A3B8" stroke="#334155" stroke-width="2"/>
+            <g transform="translate(565, 240) rotate(-25)">
+              <path d="M-38,-14 Q0,34 38,-14 Z" fill="#F8FAFC" stroke="#475569" stroke-width="3"/>
+              <line x1="0" y1="4" x2="0" y2="-28" stroke="#334155" stroke-width="3"/>
+              <circle cx="0" cy="-28" r="5" fill="#EF4444"/>
+            </g>
+            <!-- 電波弧線 -->
+            <path d="M588,200 A24,24 0 0,1 602,226" fill="none" stroke="#38BDF8" stroke-width="3" opacity="0.85" class="star-tw"/>
+            <path d="M598,186 A40,40 0 0,1 620,228" fill="none" stroke="#7DD3FC" stroke-width="2.5" opacity="0.65" class="star-tw" style="animation-delay:0.4s"/>
+          </g>
+
+          <!-- ⑤ 探索火箭與發射架 (進度 >= 72%) -->
+          <g id="b-stage-5" opacity="0.14" style="transition: opacity 0.8s ease;">
+            <!-- 發射鐵架 -->
+            <rect x="652" y="170" width="16" height="206" fill="#B91C1C" stroke="#7F1D1D" stroke-width="2"/>
+            <line x1="652" y1="210" x2="700" y2="210" stroke="#EF4444" stroke-width="5"/>
+            <line x1="652" y1="270" x2="700" y2="270" stroke="#EF4444" stroke-width="5"/>
+            <rect x="635" y="362" width="150" height="16" rx="4" fill="#475569" stroke="#CBD5E1" stroke-width="2"/>
+            <!-- 火箭本體 -->
+            <g id="rocket-ship" transform="translate(725, 250)">
+              <g id="rocket-flame" class="hidden flame-flicker">
+                <polygon points="-22,110 0,175 22,110" fill="#F97316"/>
+                <polygon points="-13,110 0,152 13,110" fill="#FEF08A"/>
+              </g>
+              <polygon points="-26,65 -54,114 -24,106" fill="#EF4444" stroke="#7F1D1D" stroke-width="2.5"/>
+              <polygon points="26,65 54,114 24,106" fill="#EF4444" stroke="#7F1D1D" stroke-width="2.5"/>
+              <path d="M0,-96 C26,-60 32,0 28,108 L-28,108 C-32,0 -26,-60 0,-96 Z" fill="#F8FAFC" stroke="#0F172A" stroke-width="3.5"/>
+              <path d="M0,-96 C15,-72 22,-48 25,-32 L-25,-32 C-22,-48 -15,-72 0,-96 Z" fill="#DC2626"/>
+              <circle cx="0" cy="4" r="15" fill="#38BDF8" stroke="#1E3A8A" stroke-width="4"/>
+              <circle cx="-4" cy="0" r="4" fill="#E0F2FE" opacity="0.8"/>
+              <rect x="-28" y="88" width="56" height="14" fill="#1E293B"/>
+              <text x="0" y="54" text-anchor="middle" font-size="14" font-weight="900" fill="#1E3A8A">4上</text>
+              <text x="0" y="72" text-anchor="middle" font-size="11" font-weight="900" fill="#475569">MATH</text>
+            </g>
+          </g>
+
+          <!-- 地面迷你工程師剪影裝飾 -->
+          <g id="mini-crew" opacity="0.9"></g>
+        </svg>
+      </div>
+    </div>
+
+    <!-- 右 4 欄：控制與熱血廣播牆 -->
+    <div class="lg:col-span-4 space-y-3">
+      <!-- 房號與快捷控場 -->
+      <div class="bg-white rounded-3xl border-4 border-indigo-400 p-4 shadow-xl text-center">
+        <div class="flex items-center justify-center gap-3 mb-2">
+          <div id="s-qr" class="p-1.5 bg-white border-2 border-slate-200 rounded-xl min-h-[86px] min-w-[86px] flex items-center justify-center"></div>
+          <div class="text-left">
+            <div class="text-xs font-extrabold text-slate-500">房號（隨時可補入）</div>
+            <div id="s-code" class="math-font text-4xl font-black text-rose-600 tracking-widest leading-none my-1">----</div>
+            <button onclick="copyUrl()" class="g-btn bg-blue-600 text-white text-xs font-black px-3 py-1 rounded-lg shadow">📋 複製連結</button>
+          </div>
+        </div>
+        <div class="flex flex-wrap justify-center gap-1.5 pt-2 border-t border-dashed border-slate-200">
+          <button onclick="openDash()" class="g-btn bg-purple-600 text-white text-xs font-black px-3 py-1.5 rounded-lg shadow">📡 題型弱點雷達</button>
+          <button onclick="addBots()" class="g-btn bg-amber-500 text-slate-950 text-xs font-black px-3 py-1.5 rounded-lg shadow">+5 模擬</button>
+          <button id="btn-bot-auto" onclick="toggleBotAuto()" class="g-btn bg-teal-600 text-white text-xs font-black px-3 py-1.5 rounded-lg shadow">▶️ 自動建造</button>
+          <button onclick="clearBots()" class="g-btn bg-slate-600 text-white text-xs font-black px-2.5 py-1.5 rounded-lg shadow">🗑️</button>
+        </div>
+      </div>
+
+      <!-- 全班合作儀表板（不排名，鼓勵弱勢生） -->
+      <div class="bg-slate-900 text-white rounded-3xl border-2 border-cyan-400/50 p-4 shadow-xl">
+        <div class="text-xs font-black text-cyan-300 tracking-wider mb-2">🛡️ 全班合作數據（保護隱私・不公開排名）</div>
+        <div class="grid grid-cols-2 gap-2 text-center">
+          <div class="bg-slate-800/90 rounded-2xl p-2.5 border border-slate-700">
+            <div id="st-pcnt" class="math-font text-2xl font-black text-white">0</div>
+            <div class="text-[11px] font-bold text-slate-400">上線工程師</div>
+          </div>
+          <div class="bg-slate-800/90 rounded-2xl p-2.5 border border-slate-700">
+            <div id="st-solved" class="math-font text-2xl font-black text-emerald-400">0</div>
+            <div class="text-[11px] font-bold text-slate-400">完成訂單數</div>
+          </div>
+          <div class="bg-amber-500/20 rounded-2xl p-2.5 border border-amber-400/50 col-span-2 flex items-center justify-between px-4">
+            <span class="text-sm font-black text-amber-200">🔥 弱點突破大爆擊次數</span>
+            <span id="st-bursts" class="math-font text-3xl font-black text-amber-300">0</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- 即時太空站廣播 -->
+      <div class="bg-white rounded-3xl border-4 border-slate-200 p-4 shadow-xl">
+        <div class="flex items-center justify-between mb-2">
+          <div class="text-sm font-black text-indigo-950">📢 基地建造廣播牆</div>
+          <span class="text-[11px] font-bold text-amber-700 bg-amber-100 px-2 py-0.5 rounded-full">突破優先上電視</span>
+        </div>
+        <div id="t-feed" class="space-y-1.5 max-h-60 overflow-y-auto nice-scroll pr-1">
+          <div class="text-center text-slate-400 text-xs font-bold py-6">等待太空工程師交付零件…</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 學生端平板作答佈局 -->
+  <div id="stu-battle-wrap" class="hidden max-w-6xl mx-auto space-y-2.5">
+    <!-- 頂部共同基地迷你進度列 + 個人數據（無全班排名） -->
+    <div class="bg-slate-900/95 text-white rounded-2xl border-2 border-cyan-400/60 p-3 shadow-xl">
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-1.5">
+        <div class="flex items-center gap-2 text-sm sm:text-base font-black">
+          <span class="bg-emerald-500 text-slate-950 px-2.5 py-0.5 rounded-full text-xs">🧑‍🚀 <span id="stu-name-lbl">學生</span></span>
+          <span class="text-amber-300">能量 <b id="stu-e" class="math-font text-lg">0</b></span>
+          <span class="text-yellow-300">🔥突破 <b id="stu-bt" class="math-font text-lg">0</b></span>
+          <span class="text-cyan-300 hidden sm:inline">已答對 <b id="stu-ok" class="math-font">0</b></span>
+        </div>
+        <div class="text-xs font-black text-cyan-200 math-font">
+          🚀 全班基地進度：<span id="stu-base-cur">0</span> / <span id="stu-base-tar">120</span>
+        </div>
+      </div>
+      <div class="h-3.5 bg-slate-800 rounded-full overflow-hidden border border-white/40">
+        <div id="stu-base-fill" class="energy-fill h-full rounded-full" style="width:0%"></div>
+      </div>
+    </div>
+
+    <!-- 等待開戰狀態 -->
+    <div id="stu-wait-box" class="bg-white rounded-3xl border-4 border-cyan-400 p-8 text-center shadow-xl">
+      <div class="text-6xl mb-3">🛸</div>
+      <h2 class="text-2xl font-black text-indigo-950 mb-2">已成功登陸星際基地！</h2>
+      <p class="text-slate-600 font-bold">等待老師按下「開始星際基地建造」，你的訂單就會立刻出現囉！</p>
+    </div>
+
+    <!-- 選擇訂單面板（接單大廳） -->
+    <div id="stu-orders-box" class="hidden space-y-3">
+      <!-- 弱點突破懸賞單（若學生有錯題型會自動置頂發光） -->
+      <div id="weak-order-wrap" class="hidden"></div>
+
+      <div class="bg-white rounded-3xl border-4 border-indigo-300 p-4 sm:p-5 shadow-xl">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <div>
+            <h2 class="text-lg sm:text-xl font-black text-indigo-950">📦 請選擇你要接的太空零件訂單</h2>
+            <p class="text-xs font-bold text-slate-500">沒有單題時間限制！先從 ⭐ 開始暖身，或挑戰 ⭐⭐⭐ 賺更多能量！</p>
+          </div>
+          <span id="stu-scope-pill" class="bg-indigo-100 text-indigo-800 px-3 py-1 rounded-full text-xs font-black">全部活動 1～5</span>
+        </div>
+        <div id="orders-grid" class="grid grid-cols-1 sm:grid-cols-3 gap-3"></div>
+      </div>
+    </div>
+
+    <!-- 正式解題區（左：題目＋回饋｜右：專屬數字鍵盤 或 手寫草稿紙） -->
+    <div id="stu-quiz-box" class="hidden">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-3 items-start">
+        <!-- 題目主卡 -->
+        <div class="lg:col-span-7 bg-white rounded-3xl border-4 border-blue-500 p-4 sm:p-5 shadow-2xl space-y-3">
+          <!-- 狀態標籤列 -->
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex flex-wrap items-center gap-1.5">
+              <button onclick="backToOrders()" class="g-btn bg-slate-200 hover:bg-slate-300 text-slate-800 text-xs font-black px-2.5 py-1 rounded-lg">⬅️ 換訂單</button>
+              <span id="q-mode-badge" class="bg-blue-100 text-blue-800 text-xs font-black px-2.5 py-1 rounded-full">⭐ 訂單</span>
+              <span id="q-type-badge" class="bg-slate-100 text-slate-700 text-xs font-extrabold px-2.5 py-1 rounded-full">題型</span>
+            </div>
+            <!-- 精熟連對進度指示燈 -->
+            <div id="q-streak-box" class="hidden flex items-center gap-1.5 bg-amber-50 border border-amber-400 px-2.5 py-1 rounded-full text-xs font-black text-amber-800">
+              <span>🔥 突破進度</span>
+              <span id="q-dot-1" class="w-3.5 h-3.5 rounded-full bg-slate-300 border border-slate-500 inline-block"></span>
+              <span id="q-dot-2" class="w-3.5 h-3.5 rounded-full bg-slate-300 border border-slate-500 inline-block"></span>
+            </div>
+          </div>
+
+          <!-- 題目敘述 -->
+          <div id="q-prompt" class="text-base sm:text-xl font-black text-slate-900 leading-relaxed"></div>
+
+          <!-- 超大算式顯示區 -->
+          <div id="q-expr-box" class="bg-indigo-50 border-2 border-indigo-200 rounded-2xl p-3 sm:p-4 text-center">
+            <div id="q-expr" class="math-font text-2xl sm:text-4xl font-black text-indigo-950"></div>
+            <div id="q-expr-sub" class="text-xs sm:text-sm font-bold text-indigo-600 mt-1 hidden"></div>
+          </div>
+
+          <!-- 步驟填空模式（連錯 2 次自動展開的溫柔鷹架） -->
+          <div id="scaffold-area" class="hidden space-y-2.5 bg-amber-50 border-2 border-amber-400 rounded-2xl p-3">
+            <div class="text-sm font-black text-amber-900 flex items-center gap-1.5">
+              <span>🪜</span> <span>我們一起分兩小步算，填好小格子就能過關！</span>
+            </div>
+            <!-- 第 1 步 -->
+            <div id="sc-step-1" class="p-3 rounded-xl border-2 border-blue-500 bg-white flex flex-wrap items-center justify-between gap-2 cursor-pointer" onclick="focusScaffoldStep(1)">
+              <div>
+                <div id="sc-lbl-1" class="text-xs font-black text-blue-700">第 1 步</div>
+                <div id="sc-expr-1" class="math-font text-xl font-black text-slate-900"></div>
+              </div>
+              <div class="flex items-center gap-2">
+                <span class="font-black text-lg text-slate-500">=</span>
+                <div id="sc-val-1" class="math-font min-w-[82px] h-11 px-3 rounded-xl border-2 border-blue-500 bg-blue-50 flex items-center justify-center text-2xl font-black text-blue-900">?</div>
+                <span id="sc-ok-1" class="hidden text-xl">✅</span>
+              </div>
+            </div>
+            <!-- 第 2 步 -->
+            <div id="sc-step-2" class="p-3 rounded-xl border-2 border-slate-300 bg-slate-100 flex flex-wrap items-center justify-between gap-2 opacity-60 cursor-pointer" onclick="focusScaffoldStep(2)">
+              <div>
+                <div id="sc-lbl-2" class="text-xs font-black text-slate-600">第 2 步</div>
+                <div id="sc-expr-2" class="math-font text-xl font-black text-slate-900"></div>
+              </div>
+              <div class="flex items-center gap-2">
+                <span class="font-black text-lg text-slate-500">=</span>
+                <div id="sc-val-2" class="math-font min-w-[82px] h-11 px-3 rounded-xl border-2 border-slate-300 bg-white flex items-center justify-center text-2xl font-black text-slate-500">?</div>
+                <span id="sc-ok-2" class="hidden text-xl">✅</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- 一般計算答案輸入框 -->
+          <div id="ans-num-box" class="flex items-center justify-center gap-2.5 bg-slate-50 border-2 border-slate-300 rounded-2xl p-3">
+            <span class="text-base sm:text-lg font-black text-slate-600">答案：</span>
+            <div id="num-display" class="math-font min-w-[120px] sm:min-w-[160px] h-12 sm:h-14 px-4 rounded-xl bg-white border-3 border-blue-600 shadow-inner flex items-center justify-center text-3xl sm:text-4xl font-black text-blue-900 tracking-wider"></div>
+            <span id="num-unit" class="text-base sm:text-lg font-black text-slate-700"></span>
+          </div>
+
+          <!-- 比較題雙按鈕（不計算，答案相同嗎？） -->
+          <div id="ans-bool-box" class="hidden grid grid-cols-2 gap-3 pt-1">
+            <button onclick="submitBool('same')" class="g-btn bg-gradient-to-b from-emerald-500 to-emerald-700 text-white rounded-2xl py-5 px-3 text-xl sm:text-2xl font-black shadow-[0_5px_0_#064E3B]">
+              ✓ 相同<div class="text-xs font-bold opacity-90 mt-1">拿掉括號答案一樣</div>
+            </button>
+            <button onclick="submitBool('diff')" class="g-btn bg-gradient-to-b from-rose-500 to-rose-700 text-white rounded-2xl py-5 px-3 text-xl sm:text-2xl font-black shadow-[0_5px_0_#881337]">
+              × 不同<div class="text-xs font-bold opacity-90 mt-1">運算順序改變了</div>
+            </button>
+          </div>
+
+          <!-- 動動腦選擇按鈕（4 選 1 運算符號組合） -->
+          <div id="ans-choice-box" class="hidden grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1"></div>
+
+          <!-- 作答回饋區（含視覺步驟分解與下一題按鈕） -->
+          <div id="q-feedback" class="hidden rounded-2xl p-4 font-bold text-sm sm:text-base leading-relaxed"></div>
+
+          <!-- 手寫草稿紙展開按鈕（平板/手機超方便） -->
+          <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+            <button id="btn-toggle-pad" onclick="togglePad()" class="g-btn bg-indigo-100 hover:bg-indigo-200 border-2 border-indigo-400 text-indigo-900 px-3.5 py-2 rounded-xl text-sm font-black shadow-sm">
+              ✍️ 打開手寫草稿紙
+            </button>
+            <span class="text-xs font-bold text-slate-400">小撇步：可用鍵盤打數字按 Enter 送出</span>
+          </div>
+        </div>
+
+        <!-- 右欄：大顆數字鍵盤 & 可展開手寫草稿紙 -->
+        <div class="lg:col-span-5 space-y-3">
+          <!-- 專屬大顆數字鍵盤 -->
+          <div id="keypad-card" class="bg-slate-100 rounded-3xl border-4 border-slate-300 p-3.5 shadow-xl">
+            <div class="text-center text-xs font-black text-slate-500 mb-2">🔢 專屬計算鍵盤（不靠猜答案）</div>
+            <div class="grid grid-cols-3 gap-2">
+              <button class="kpad-btn" onclick="padKey('7')">7</button>
+              <button class="kpad-btn" onclick="padKey('8')">8</button>
+              <button class="kpad-btn" onclick="padKey('9')">9</button>
+              <button class="kpad-btn" onclick="padKey('4')">4</button>
+              <button class="kpad-btn" onclick="padKey('5')">5</button>
+              <button class="kpad-btn" onclick="padKey('6')">6</button>
+              <button class="kpad-btn" onclick="padKey('1')">1</button>
+              <button class="kpad-btn" onclick="padKey('2')">2</button>
+              <button class="kpad-btn" onclick="padKey('3')">3</button>
+              <button class="kpad-btn act-clear" onclick="padClear()">清空 C</button>
+              <button class="kpad-btn" onclick="padKey('0')">0</button>
+              <button class="kpad-btn act-back" onclick="padBack()">⌫</button>
+            </div>
+            <button id="btn-submit-num" onclick="submitNum()" class="kpad-btn act-submit w-full mt-2.5 min-h-[56px]">
+              ✓ 送出答案
+            </button>
+          </div>
+
+          <!-- 透明手寫草稿板 -->
+          <div id="pad-drawer" class="hidden bg-white rounded-3xl border-4 border-indigo-400 p-3 shadow-2xl">
+            <div class="flex flex-wrap items-center justify-between gap-1.5 mb-2">
+              <div class="text-xs font-black text-indigo-950">✍️ 手寫計算紙</div>
+              <div class="flex flex-wrap items-center gap-1">
+                <button onclick="setPen('#0F172A', 3, false)" class="w-6 h-6 rounded-full bg-slate-900 border-2 border-white ring-2 ring-slate-400" title="黑筆"></button>
+                <button onclick="setPen('#1D4ED8', 3, false)" class="w-6 h-6 rounded-full bg-blue-700 border-2 border-white" title="藍筆"></button>
+                <button onclick="setPen('#DC2626', 3, false)" class="w-6 h-6 rounded-full bg-red-600 border-2 border-white" title="紅筆（畫先算底線）"></button>
+                <button onclick="setPen('#FFFFFF', 18, true)" class="g-btn px-2 py-0.5 rounded-lg bg-slate-200 text-xs font-black text-slate-800">擦子</button>
+                <button onclick="stampExprOnPad()" class="g-btn px-2 py-0.5 rounded-lg bg-amber-100 border border-amber-400 text-xs font-black text-amber-900">貼算式</button>
+                <button onclick="clearPad()" class="g-btn px-2 py-0.5 rounded-lg bg-rose-100 text-xs font-black text-rose-800">清空</button>
+              </div>
+            </div>
+            <div id="pad-wrap" class="relative w-full h-56 sm:h-64 rounded-2xl border-2 border-slate-300 overflow-hidden pad-grid">
+              <canvas id="pad-cv" class="pad-canvas"></canvas>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===================================================================== -->
+<!-- 5. 結算與多元榮譽頒獎台 -->
+<!-- ===================================================================== -->
+<section id="v-vic" class="hidden main-wrap max-w-6xl mx-auto px-3 sm:px-5 py-5">
+  <!-- 老師端：升空榮耀慶典與 4 大暖心榮譽獎項 -->
+  <div id="t-vic-box" class="hidden bg-gradient-to-b from-indigo-950 via-slate-900 to-slate-950 text-white rounded-3xl border-4 border-amber-400 p-5 sm:p-8 shadow-2xl text-center">
+    <div class="inline-block bg-amber-400/20 border border-amber-300 text-amber-200 px-4 py-1 rounded-full text-xs sm:text-sm font-black mb-2">
+      🎉 MISSION ACCOMPLISHED・全班任務達成 🎉
+    </div>
+    <h2 class="text-3xl sm:text-5xl font-black text-amber-300 drop-shadow mb-2">🚀 星際基地建造完成・成功升空！</h2>
+    <p id="vic-sub" class="text-slate-200 font-bold text-sm sm:text-base mb-5">
+      每位工程師都貢獻了寶貴能量，特別表揚以下四項暖心榮譽得主！
+    </p>
+
+    <!-- 四大多元榮譽頒獎台卡片 -->
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-left mb-6">
+      <div class="bg-gradient-to-b from-amber-500/25 to-slate-900 border-2 border-amber-400 rounded-2xl p-4 shadow-lg">
+        <div class="text-3xl mb-1">🔥</div>
+        <div class="text-lg font-black text-amber-300">逆轉突破王</div>
+        <div class="text-xs font-bold text-amber-100/80 mb-2">征服最多原本答錯的題型</div>
+        <div id="aw-burst" class="space-y-1.5 text-sm font-black"></div>
+      </div>
+
+      <div class="bg-gradient-to-b from-emerald-500/25 to-slate-900 border-2 border-emerald-400 rounded-2xl p-4 shadow-lg">
+        <div class="text-3xl mb-1">💪</div>
+        <div class="text-lg font-black text-emerald-300">永不放棄堅持獎</div>
+        <div class="text-xs font-bold text-emerald-100/80 mb-2">完成最多錯題重練與鷹架</div>
+        <div id="aw-persist" class="space-y-1.5 text-sm font-black"></div>
+      </div>
+
+      <div class="bg-gradient-to-b from-sky-500/25 to-slate-900 border-2 border-sky-400 rounded-2xl p-4 shadow-lg">
+        <div class="text-3xl mb-1">🎯</div>
+        <div class="text-lg font-black text-sky-300">穩紮穩打神射手</div>
+        <div class="text-xs font-bold text-sky-100/80 mb-2">作答 ≥ 5 題且答對率最高</div>
+        <div id="aw-acc" class="space-y-1.5 text-sm font-black"></div>
+      </div>
+
+      <div class="bg-gradient-to-b from-purple-500/25 to-slate-900 border-2 border-purple-400 rounded-2xl p-4 shadow-lg">
+        <div class="text-3xl mb-1">🚀</div>
+        <div class="text-lg font-black text-purple-300">星際總領航員</div>
+        <div class="text-xs font-bold text-purple-100/80 mb-2">總能量貢獻最高</div>
+        <div id="aw-energy" class="space-y-1.5 text-sm font-black"></div>
+      </div>
+    </div>
+
+    <div class="flex flex-wrap justify-center gap-3">
+      <button onclick="openDash('radar')" class="g-btn bg-purple-600 text-white text-base sm:text-lg font-black px-6 py-3 rounded-2xl shadow-[0_4px_0_#4C1D95]">
+        📡 查看題型弱點診斷雷達 &amp; CSV
+      </button>
+      <button onclick="openLobby()" class="g-btn bg-emerald-500 text-slate-950 text-base sm:text-lg font-black px-6 py-3 rounded-2xl shadow-[0_4px_0_#064E3B]">
+        🔄 建造下一座星際基地
+      </button>
+    </div>
+  </div>
+
+  <!-- 學生端：僅自己專屬太空飛行證書（保護隱私・不顯示全班名次） -->
+  <div id="s-vic-box" class="hidden max-w-lg mx-auto bg-white rounded-3xl border-4 border-amber-400 p-6 shadow-2xl text-center">
+    <div class="inline-block bg-amber-100 text-amber-800 px-4 py-1 rounded-full text-xs font-black mb-2">🏆 太空工程師榮譽飛行證書</div>
+    <div class="text-6xl my-2">🚀✨</div>
+    <h2 id="sv-name" class="text-2xl sm:text-3xl font-black text-indigo-950">🧑‍🚀 學生</h2>
+    <p class="text-sm font-bold text-slate-600 mt-1 mb-4">你成功協助全班建造完成星際基地！這是你今天的成長戰績：</p>
+    <div class="grid grid-cols-2 gap-3 mb-4">
+      <div class="bg-amber-50 border-2 border-amber-300 rounded-2xl p-3">
+        <div id="sv-energy" class="math-font text-3xl font-black text-amber-600">0</div>
+        <div class="text-xs font-extrabold text-slate-600">貢獻總能量</div>
+      </div>
+      <div class="bg-rose-50 border-2 border-rose-300 rounded-2xl p-3">
+        <div id="sv-bt" class="math-font text-3xl font-black text-rose-600">0</div>
+        <div class="text-xs font-extrabold text-slate-600">🔥 弱點大爆擊</div>
+      </div>
+      <div class="bg-emerald-50 border-2 border-emerald-300 rounded-2xl p-3">
+        <div id="sv-acc" class="math-font text-3xl font-black text-emerald-700">0%</div>
+        <div class="text-xs font-extrabold text-slate-600">獨立答對率</div>
+      </div>
+      <div class="bg-indigo-50 border-2 border-indigo-300 rounded-2xl p-3">
+        <div id="sv-persist" class="math-font text-3xl font-black text-indigo-700">0</div>
+        <div class="text-xs font-extrabold text-slate-600">💪 重練堅持數</div>
+      </div>
+    </div>
+    <div id="sv-badges" class="bg-slate-50 border border-slate-200 rounded-2xl p-3 text-left text-xs font-bold text-slate-700 mb-3"></div>
+    <div class="text-[11px] font-bold text-slate-400">🔒 為保護每位同學隱私，榮譽獎項與弱點診斷雷達僅於老師大螢幕顯示。</div>
+  </div>
+</section>
+
+<!-- ===================================================================== -->
+<!-- 6. 老師後台：題型弱點診斷雷達 & 作答明細 & CSV 匯出 -->
+<!-- ===================================================================== -->
+<div id="dash-m" class="hidden fixed inset-0 z-[70] bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-2 sm:p-4">
+  <div class="bg-white border-4 border-indigo-500 rounded-3xl w-full max-w-5xl max-h-[92vh] flex flex-col overflow-hidden shadow-2xl">
+    <div class="bg-indigo-50 border-b-2 border-indigo-200 px-4 py-3 flex flex-wrap items-center justify-between gap-2">
+      <div class="font-black text-lg text-indigo-950">📡 老師後台：題型弱點診斷雷達 &amp; 作答紀錄</div>
+      <div class="flex flex-wrap gap-1.5">
+        <button onclick="dlRadarCSV()" class="g-btn bg-purple-600 text-white text-xs font-black px-3 py-1.5 rounded-lg shadow">📥 題型弱點 CSV</button>
+        <button onclick="dlStuCSV()" class="g-btn bg-emerald-600 text-white text-xs font-black px-3 py-1.5 rounded-lg shadow">📥 全班進度 CSV</button>
+        <button onclick="dlAnsCSV()" class="g-btn bg-blue-600 text-white text-xs font-black px-3 py-1.5 rounded-lg shadow">📥 逐題明細 CSV</button>
+        <button onclick="closeModal('dash-m')" class="g-btn bg-rose-600 text-white text-xs font-black px-3 py-1.5 rounded-lg shadow">✖ 關閉</button>
+      </div>
+    </div>
+    <div class="bg-slate-50 border-b border-slate-200 px-4 py-2 flex flex-wrap gap-2">
+      <button id="tb-radar" onclick="swDashTab('radar')" class="g-btn px-3 py-1.5 rounded-lg text-xs font-black bg-indigo-600 text-white">📡 題型弱點診斷雷達</button>
+      <button id="tb-sum" onclick="swDashTab('sum')" class="g-btn px-3 py-1.5 rounded-lg text-xs font-black bg-slate-200 text-slate-700">👥 全班進度總覽</button>
+      <button id="tb-log" onclick="swDashTab('log')" class="g-btn px-3 py-1.5 rounded-lg text-xs font-black bg-slate-200 text-slate-700">📝 逐題作答明細</button>
+    </div>
+    <div class="p-4 overflow-y-auto flex-1 nice-scroll">
+      <div id="d-radar"></div>
+      <div id="d-sum" class="hidden"></div>
+      <div id="d-log" class="hidden">
+        <div class="flex flex-wrap gap-2 mb-3">
+          <select id="f-stu" onchange="renderLogTab()" class="px-3 py-1.5 border-2 border-slate-300 rounded-xl text-xs font-black"></select>
+          <select id="f-type" onchange="renderLogTab()" class="px-3 py-1.5 border-2 border-slate-300 rounded-xl text-xs font-black"></select>
+          <select id="f-res" onchange="renderLogTab()" class="px-3 py-1.5 border-2 border-slate-300 rounded-xl text-xs font-black">
+            <option value="all">全部紀錄</option>
+            <option value="no">只看答錯</option>
+            <option value="bt">只看 🔥 突破大爆擊</option>
+            <option value="ok">只看答對</option>
+          </select>
+        </div>
+        <div id="d-log-t"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 7. 自訂結束確認彈窗 -->
+<div id="confirm-m" class="hidden fixed inset-0 z-[80] bg-slate-950/75 flex items-center justify-center p-4">
+  <div class="bg-white border-4 border-rose-500 rounded-3xl max-w-md w-full p-6 text-center shadow-2xl">
+    <div class="text-4xl mb-2">🏁</div>
+    <h3 class="text-xl font-black text-slate-900 mb-2">確認提前結束建造並頒獎？</h3>
+    <p class="text-sm font-bold text-slate-600 mb-5">基地火箭將立刻點火升空，並於老師大螢幕揭曉四大暖心榮譽獎項！</p>
+    <div class="flex justify-center gap-3">
+      <button onclick="closeModal('confirm-m')" class="g-btn px-5 py-2.5 rounded-xl bg-slate-200 text-slate-800 font-black">繼續建造</button>
+      <button onclick="confirmEndGame()" class="g-btn px-5 py-2.5 rounded-xl bg-rose-600 text-white font-black shadow">🚀 立即升空頒獎！</button>
+    </div>
+  </div>
+</div>
+
+<!-- 8. 雲端設定彈窗 -->
+<div id="cfg-m" class="hidden fixed inset-0 z-[85] bg-slate-950/75 flex items-center justify-center p-4">
+  <div class="bg-white border-4 border-blue-500 rounded-3xl max-w-lg w-full overflow-hidden shadow-2xl">
+    <div class="bg-blue-50 border-b border-blue-200 px-5 py-3 flex items-center justify-between">
+      <div class="font-black text-blue-950">⚙️ Firebase 雲端同步設定</div>
+      <button onclick="closeModal('cfg-m')" class="g-btn bg-rose-600 text-white text-xs font-black px-3 py-1 rounded-lg">✖ 關閉</button>
+    </div>
+    <div class="p-5 space-y-3">
+      <p class="text-xs font-bold text-slate-600 leading-relaxed">
+        本遊戲已內建您的 <code>boss-6537d</code> 連線設定，並使用專屬房號前綴 <code>SPACE_</code>，完全不與您原本的社會科或健康拔河遊戲互相干擾！
+      </p>
+      <textarea id="in-fb-raw" rows="6" class="w-full p-3 border-2 border-slate-300 rounded-xl font-mono text-xs font-bold"></textarea>
+      <div id="cfg-msg" class="text-xs font-black text-rose-600"></div>
+      <div class="flex justify-end gap-2">
+        <button onclick="useDefaultCloud()" class="g-btn px-3 py-2 rounded-xl bg-slate-200 text-slate-800 text-xs font-black">🔄 恢復內建 boss-6537d</button>
+        <button onclick="saveFbCfg()" class="g-btn px-4 py-2 rounded-xl bg-emerald-600 text-white text-xs font-black shadow">💾 儲存並連線</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 9. 系統訊息彈窗 -->
+<div id="err-m" class="hidden fixed inset-0 z-[90] bg-slate-950/75 flex items-center justify-center p-4">
+  <div class="bg-white border-4 border-amber-500 rounded-3xl max-w-md w-full p-6 text-center shadow-2xl">
+    <div class="text-4xl mb-2">⚠️</div>
+    <h3 class="text-lg font-black text-slate-900 mb-2">連線或系統提示</h3>
+    <p id="err-msg" class="text-sm font-bold text-slate-600 mb-4 leading-relaxed"></p>
+    <div class="flex flex-wrap justify-center gap-2">
+      <button onclick="retryConn()" class="g-btn px-4 py-2 rounded-xl bg-blue-600 text-white text-xs font-black">🔄 重新連線</button>
+      <button onclick="closeModal('err-m');openCfgModal()" class="g-btn px-4 py-2 rounded-xl bg-amber-500 text-slate-950 text-xs font-black">⚙️ 檢查設定</button>
+      <button onclick="closeModal('err-m')" class="g-btn px-4 py-2 rounded-xl bg-slate-200 text-slate-800 text-xs font-black">關閉</button>
+    </div>
+  </div>
+</div>
+
+<!-- Firebase Compat SDK、Tone.js 與 QRCode 程式庫 -->
+<script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore-compat.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+
+<script>
+// =========================================================================
+// 一、Firebase 雲端設定（共用 boss-6537d，以 SPACE_ 前綴完全隔離）
+// =========================================================================
+var DEFAULT_FIREBASE_CONFIG = {
+  apiKey: "AIzaSyD8NiWWQrz4348Zx3hbQ581Eq0vwfjvnIU",
+  authDomain: "boss-6537d.firebaseapp.com",
+  databaseURL: "https://boss-6537d-default-rtdb.asia-southeast1.firebasedatabase.app",
+  projectId: "boss-6537d",
+  storageBucket: "boss-6537d.firebasestorage.app",
+  messagingSenderId: "289066427347",
+  appId: "1:289066427347:web:be75bbdf4943b085c84526"
+};
+var ROOM_PREFIX = 'SPACE_';
+
+// =========================================================================
+// 二、課本第 08 單元「整數四則計算」12 種動態題型目錄與生成器
+// =========================================================================
+var TYPE_META = {
+  add_sub_lr:    { name: '活動1｜加減兩步驟（由左而右）', act: 'a1', stars: 1 },
+  add_sub_paren: { name: '活動1｜有括號的加減併式',       act: 'a1', stars: 1 },
+  mul_mul_div_lr:{ name: '活動2｜連乘／乘除（由左而右）', act: 'a2', stars: 2 },
+  mul_div_paren: { name: '活動2｜乘除含括號併式',         act: 'a2', stars: 2 },
+  as_mul_order:  { name: '活動3｜先乘後加減（無括號）',   act: 'a3', stars: 2 },
+  as_mul_paren:  { name: '活動3｜有括號的加減與乘',       act: 'a3', stars: 2 },
+  as_div_order:  { name: '活動4｜先除後加減（無括號）',   act: 'a4', stars: 2 },
+  as_div_paren:  { name: '活動4｜有括號的加減與除',       act: 'a4', stars: 3 },
+  mixed_calc:    { name: '活動5｜四則混合純計算',         act: 'a5', stars: 2 },
+  same_or_diff:  { name: '活動5｜括號拿掉答案相同嗎',     act: 'a5', stars: 1 },
+  word_p114:     { name: '練習百分百｜生活綜合應用題',    act: 'a5', stars: 3 },
+  brain_teaser:  { name: '動動腦｜填入運算符號',          act: 'a5', stars: 3 }
+};
+var ALL_TYPE_IDS = Object.keys(TYPE_META);
+
+function rnd(min, max) { return min + Math.floor(Math.random() * (max - min + 1)); }
+function pick(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
+function shuf(arr) {
+  var r = arr.slice(), i, j, t;
+  for (i = r.length - 1; i > 0; i--) {
+    j = Math.floor(Math.random() * (i + 1));
+    t = r[i]; r[i] = r[j]; r[j] = t;
+  }
+  return r;
+}
+
+// 台灣小吃與書店情境清單（取材自課本 p.99–101）
+var SNACKS = [
+  ['鼎邊趖', '碗', 59], ['蚵仔麵線', '碗', 49], ['脆皮蚵仔煎', '盤', 65],
+  ['烤玉米', '枝', 80], ['割包', '個', 55], ['臭豆腐', '份', 60]
+];
+var STAT_ITEMS = [
+  ['尺', '把', 10], ['橡皮擦', '個', 12], ['鉛筆', '枝', 14], ['美工刀', '把', 25], ['貼紙', '張', 16]
+];
+
+// 課本 p.112 動動腦・經人工與運算核對保證 4 個選項數值完全不重複的題庫
+var BRAIN_PUZZLES = [
+  { target: 0, lhs: '3 □ 2 □ 1', ans: '3 - (2 + 1)', opts: ['3 - (2 + 1)', '3 - 2 + 1', '3 × (2 - 1)', '3 - 2 × 1'], exp: '先算括號內 2 + 1 = 3，再算 3 - 3 = 0！' },
+  { target: 1, lhs: '3 □ 2 □ 1', ans: '3 - 2 × 1',   opts: ['3 - 2 × 1', '3 - (2 + 1)', '3 - 2 + 1', '3 + 2 - 1'], exp: '先乘除後加減：先算 2 × 1 = 2，再算 3 - 2 = 1！' },
+  { target: 2, lhs: '3 □ 2 □ 1', ans: '3 - 2 + 1',   opts: ['3 - 2 + 1', '3 - (2 + 1)', '3 - 2 × 1', '3 + 2 × 1'], exp: '由左而右計算：先算 3 - 2 = 1，再算 1 + 1 = 2！' },
+  { target: 3, lhs: '3 □ 2 □ 1', ans: '3 × (2 - 1)', opts: ['3 × (2 - 1)', '3 - (2 + 1)', '3 - 2 + 1', '3 × 2 - 1'], exp: '先算括號內 2 - 1 = 1，再算 3 × 1 = 3！' },
+  { target: 4, lhs: '3 □ 2 □ 1', ans: '3 + 2 - 1',   opts: ['3 + 2 - 1', '3 - 2 + 1', '3 × 2 - 1', '3 × (2 - 1)'], exp: '由左而右計算：3 + 2 = 5，再算 5 - 1 = 4！' },
+  { target: 2, lhs: '4 □ 3 □ 2', ans: '(4 - 3) × 2', opts: ['(4 - 3) × 2', '4 - 3 + 2', '4 + 3 × 2', '4 × (3 - 2)'], exp: '先算括號內 4 - 3 = 1，再算 1 × 2 = 2！' },
+  { target: 1, lhs: '4 □ 2 □ 2', ans: '4 ÷ (2 + 2)', opts: ['4 ÷ (2 + 2)', '4 ÷ 2 + 2', '4 - 2 - 2', '4 + 2 ÷ 2'], exp: '先算括號內 2 + 2 = 4，再算 4 ÷ 4 = 1！' },
+  { target: 1, lhs: '6 □ 3 □ 2', ans: '6 ÷ (3 × 2)', opts: ['6 ÷ (3 × 2)', '6 ÷ 3 × 2', '6 - 3 + 2', '6 + 3 × 2'], exp: '先算括號內 3 × 2 = 6，再算 6 ÷ 6 = 1！' },
+  { target: 4, lhs: '6 □ 3 □ 2', ans: '6 ÷ 3 × 2',   opts: ['6 ÷ 3 × 2', '6 ÷ (3 × 2)', '6 + 3 × 2', '6 - (3 - 2)'], exp: '沒有括號由左而右：6 ÷ 3 = 2，再算 2 × 2 = 4！' },
+  { target: 1, lhs: '8 □ 4 □ 2', ans: '8 ÷ (4 × 2)', opts: ['8 ÷ (4 × 2)', '8 ÷ 4 × 2', '8 - 4 + 2', '8 + 4 ÷ 2'], exp: '先算括號內 4 × 2 = 8，再算 8 ÷ 8 = 1！' },
+  { target: 4, lhs: '8 □ 4 □ 2', ans: '8 ÷ 4 × 2',   opts: ['8 ÷ 4 × 2', '8 ÷ (4 × 2)', '8 - 4 - 2', '8 + 4 - 2'], exp: '只有乘除由左而右：8 ÷ 4 = 2，再算 2 × 2 = 4！' },
+  { target: 2, lhs: '10 □ 2 □ 3', ans: '10 ÷ (2 + 3)', opts: ['10 ÷ (2 + 3)', '10 ÷ 2 + 3', '10 - 2 × 3', '(10 - 2) × 3'], exp: '先算括號內 2 + 3 = 5，再算 10 ÷ 5 = 2！' },
+  { target: 2, lhs: '12 □ 4 □ 2', ans: '12 ÷ (4 + 2)', opts: ['12 ÷ (4 + 2)', '12 ÷ 4 + 2', '12 - 4 × 2', '12 - 4 + 2'], exp: '先算括號內 4 + 2 = 6，再算 12 ÷ 6 = 2！' }
+];
+
+// 核心：依題型 ID 生成一題保證整數、正確且與上一題數字不同的動態題目
+function genQuestion(typeId, avoidExpr) {
+  var q = null, tries = 0;
+  while (tries < 12) {
+    q = buildOneQuestion(typeId);
+    if (!avoidExpr || q.expr !== avoidExpr) break;
+    tries++;
+  }
+  q.typeId = typeId;
+  q.typeName = TYPE_META[typeId].name;
+  q.stars = TYPE_META[typeId].stars;
+  return q;
+}
+
+function buildOneQuestion(typeId) {
+  var a, b, c, s1, ans, pay, qty, orig, disc, v;
+
+  if (typeId === 'add_sub_lr') {
+    v = rnd(0, 2);
+    if (v === 0) {
+      // 美食展或書店買三樣東西（p.99–100）
+      var isFood = rnd(0, 1) === 0;
+      if (isFood) {
+        var picks = shuf(SNACKS).slice(0, 3);
+        a = picks[0][2] + rnd(-4, 6);
+        b = picks[1][2] + rnd(-4, 6);
+        c = picks[2][2] + rnd(-4, 6);
+        s1 = a + b; ans = s1 + c;
+        return {
+          kind: 'num', unit: '元', answer: ans,
+          prompt: '在美食展買了' + picks[0][0] + '（' + a + '元）、' + picks[1][0] + '（' + b + '元）和' + picks[2][0] + '（' + c + '元），共花了多少元？',
+          expr: a + ' + ' + b + ' + ' + c,
+          hintRule: '只有加減、沒有括號時，要「由左而右」一步一步算！',
+          steps: [
+            { label: '第 1 步（由左而右先加前兩個）', expr: a + ' + ' + b, answer: s1 },
+            { label: '第 2 步（再加上第三個）', expr: s1 + ' + ' + c, answer: ans }
+          ],
+          explain: a + ' + ' + b + ' + ' + c + ' = ' + s1 + ' + ' + c + ' = ' + ans + '（元）。'
+        };
+      } else {
+        var sts = shuf(STAT_ITEMS).slice(0, 3);
+        a = sts[0][2] + rnd(0, 12);
+        b = sts[1][2] + rnd(0, 15);
+        c = sts[2][2] + rnd(0, 18);
+        s1 = a + b; ans = s1 + c;
+        return {
+          kind: 'num', unit: '元', answer: ans,
+          prompt: '逛書店買了' + sts[0][0] + '（' + a + '元）、' + sts[1][0] + '（' + b + '元）和' + sts[2][0] + '（' + c + '元），共花了多少元？',
+          expr: a + ' + ' + b + ' + ' + c,
+          hintRule: '只有連加時，由左而右一步一步加起來！',
+          steps: [
+            { label: '第 1 步（先算前兩個）', expr: a + ' + ' + b, answer: s1 },
+            { label: '第 2 步（再加上第三個）', expr: s1 + ' + ' + c, answer: ans }
+          ],
+          explain: a + ' + ' + b + ' + ' + c + ' = ' + s1 + ' + ' + c + ' = ' + ans + '（元）。'
+        };
+      }
+    } else if (v === 1) {
+      // 公車上下車（p.101）
+      a = rnd(28, 56); b = rnd(9, a - 12); c = rnd(6, 22);
+      s1 = a - b; ans = s1 + c;
+      return {
+        kind: 'num', unit: '人', answer: ans,
+        prompt: '太空巴士上原來有 ' + a + ' 人，到站後有 ' + b + ' 人下車，又有 ' + c + ' 人上車，現在車上有幾人？',
+        expr: a + ' - ' + b + ' + ' + c,
+        hintRule: '加減混合沒有括號時，要「由左而右」先算減法再算加法！',
+        steps: [
+          { label: '第 1 步（先算下車後剩幾人）', expr: a + ' - ' + b, answer: s1 },
+          { label: '第 2 步（再加上上車人數）', expr: s1 + ' + ' + c, answer: ans }
+        ],
+        explain: a + ' - ' + b + ' + ' + c + ' = ' + s1 + ' + ' + c + ' = ' + ans + '（人）。'
+      };
+    } else {
+      // 給零用錢再買徽章（p.101）
+      a = rnd(40, 88); b = rnd(18, 45); c = rnd(22, Math.min(75, a + b - 12));
+      s1 = a + b; ans = s1 - c;
+      return {
+        kind: 'num', unit: '元', answer: ans,
+        prompt: '思妤有 ' + a + ' 元，媽媽再給她 ' + b + ' 元，她買了一個 ' + c + ' 元的徽章後，還剩下多少元？',
+        expr: a + ' + ' + b + ' - ' + c,
+        hintRule: '加減混合沒有括號時，由左而右先算加法再算減法！',
+        steps: [
+          { label: '第 1 步（先算總共有多少錢）', expr: a + ' + ' + b, answer: s1 },
+          { label: '第 2 步（再減掉徽章的錢）', expr: s1 + ' - ' + c, answer: ans }
+        ],
+        explain: a + ' + ' + b + ' - ' + c + ' = ' + s1 + ' - ' + c + ' = ' + ans + '（元）。'
+      };
+    }
+  }
+
+  if (typeId === 'add_sub_paren') {
+    v = rnd(0, 2);
+    if (v === 0) {
+      // 買兩樣東西，用括號先算總花費（p.102）
+      b = rnd(16, 48); c = rnd(15, 42); s1 = b + c;
+      a = Math.ceil((s1 + 12) / 10) * 10 + pick([0, 10, 20]);
+      ans = a - s1;
+      return {
+        kind: 'num', unit: '元', answer: ans,
+        prompt: '品睿身上有 ' + a + ' 元，買了一瓶 ' + b + ' 元的礦泉水和一枝 ' + c + ' 元的熱狗。先算出共花多少錢，他還剩下多少元？',
+        expr: a + ' - (' + b + ' + ' + c + ')',
+        hintRule: '算式裡有括號 ( ) 時，一定要「先算括號裡面」的部分！',
+        steps: [
+          { label: '第 1 步（先算括號內：共花了幾元）', expr: b + ' + ' + c, answer: s1 },
+          { label: '第 2 步（再用原有的錢扣掉）', expr: a + ' - ' + s1, answer: ans }
+        ],
+        explain: a + ' - (' + b + ' + ' + c + ') = ' + a + ' - ' + s1 + ' = ' + ans + '（元）。'
+      };
+    } else if (v === 1) {
+      // 超市特價壽司找零（p.103）
+      orig = rnd(58, 92); disc = rnd(11, 24); s1 = orig - disc;
+      pay = s1 <= 88 ? 100 : 150; ans = pay - s1;
+      return {
+        kind: 'num', unit: '元', answer: ans,
+        prompt: '超市原價一盒 ' + orig + ' 元的壽司，特價每盒便宜 ' + disc + ' 元。媽媽買一盒付 ' + pay + ' 元，會找回多少元？',
+        expr: pay + ' - (' + orig + ' - ' + disc + ')',
+        hintRule: '有括號時先算括號內的特價價格，再算找回的錢！',
+        steps: [
+          { label: '第 1 步（先算括號內：特價一盒幾元）', expr: orig + ' - ' + disc, answer: s1 },
+          { label: '第 2 步（再用付的錢減掉）', expr: pay + ' - ' + s1, answer: ans }
+        ],
+        explain: pay + ' - (' + orig + ' - ' + disc + ') = ' + pay + ' - ' + s1 + ' = ' + ans + '（元）。'
+      };
+    } else {
+      // 合唱團男女生（p.103）
+      var girls = rnd(28, 56), diff = rnd(6, 18); s1 = girls - diff; ans = girls + s1;
+      return {
+        kind: 'num', unit: '人', answer: ans,
+        prompt: '合唱團女生有 ' + girls + ' 人，男生比女生少 ' + diff + ' 人，合唱團共有多少人？',
+        expr: girls + ' + (' + girls + ' - ' + diff + ')',
+        hintRule: '先算括號內的男生人數，再把女生和男生加起來！',
+        steps: [
+          { label: '第 1 步（先算括號內：男生有幾人）', expr: girls + ' - ' + diff, answer: s1 },
+          { label: '第 2 步（再算男女生共有幾人）', expr: girls + ' + ' + s1, answer: ans }
+        ],
+        explain: girls + ' + (' + girls + ' - ' + diff + ') = ' + girls + ' + ' + s1 + ' = ' + ans + '（人）。'
+      };
+    }
+  }
+
+  if (typeId === 'mul_mul_div_lr') {
+    v = rnd(0, 3);
+    if (v === 0) {
+      // 包子店連乘（p.104）
+      a = rnd(11, 22); b = rnd(4, 8); c = rnd(2, 5);
+      while (a * b * c > 960) { a = rnd(11, 18); c = rnd(2, 4); }
+      s1 = a * b; ans = s1 * c;
+      var bun = pick(['肉包', '菜包', '豆沙包']);
+      return {
+        kind: 'num', unit: '元', answer: ans,
+        prompt: '包子店' + bun + '一顆 ' + a + ' 元，一盒有 ' + b + ' 顆，買 ' + c + ' 盒共花了多少元？',
+        expr: a + ' × ' + b + ' × ' + c,
+        hintRule: '只有連乘沒有括號時，可以「由左而右」先算一盒多少元，再乘以盒數！',
+        steps: [
+          { label: '第 1 步（先算 1 盒多少元）', expr: a + ' × ' + b, answer: s1 },
+          { label: '第 2 步（再乘以盒數）', expr: s1 + ' × ' + c, answer: ans }
+        ],
+        explain: a + ' × ' + b + ' × ' + c + ' = ' + s1 + ' × ' + c + ' = ' + ans + '（元）。'
+      };
+    } else if (v === 1) {
+      // 雞蛋糕大家平分（p.105）保證整除
+      var pArr = [
+        [40, 3, 6], [30, 4, 6], [50, 3, 5], [45, 2, 6], [36, 4, 8],
+        [48, 3, 6], [60, 2, 5], [42, 2, 4], [54, 2, 6], [40, 4, 8],
+        [35, 4, 5], [60, 3, 9], [72, 2, 6], [45, 4, 6], [50, 4, 5]
+      ];
+      var chosen = pick(pArr);
+      a = chosen[0]; b = chosen[1]; c = chosen[2];
+      s1 = a * b; ans = s1 / c;
+      return {
+        kind: 'num', unit: '元', answer: ans,
+        prompt: '園遊會雞蛋糕每袋 ' + a + ' 元，' + c + ' 位同學合買了 ' + b + ' 袋，每人出的錢一樣多，一人要付多少元？',
+        expr: a + ' × ' + b + ' ÷ ' + c,
+        hintRule: '乘除混合沒有括號時，要「由左而右」先乘再除！',
+        steps: [
+          { label: '第 1 步（先算合買共要多少元）', expr: a + ' × ' + b, answer: s1 },
+          { label: '第 2 步（再平分給 ' + c + ' 人）', expr: s1 + ' ÷ ' + c, answer: ans }
+        ],
+        explain: a + ' × ' + b + ' ÷ ' + c + ' = ' + s1 + ' ÷ ' + c + ' = ' + ans + '（元）。'
+      };
+    } else if (v === 2) {
+      // 烤丸子（p.105）保證整除
+      s1 = rnd(3, 8); b = rnd(6, 18); c = rnd(4, Math.min(12, b - 2));
+      a = s1 * b; ans = s1 * c;
+      return {
+        kind: 'num', unit: '顆', answer: ans,
+        prompt: '把一包 ' + a + ' 顆的烤丸子平分串成 ' + b + ' 串，賣出了 ' + c + ' 串，共賣出幾顆丸子？',
+        expr: a + ' ÷ ' + b + ' × ' + c,
+        hintRule: '乘除混合沒有括號時，由左而右先算 1 串有幾顆，再算賣出幾顆！',
+        steps: [
+          { label: '第 1 步（先算 1 串有幾顆）', expr: a + ' ÷ ' + b, answer: s1 },
+          { label: '第 2 步（再乘以賣出的串數）', expr: s1 + ' × ' + c, answer: ans }
+        ],
+        explain: a + ' ÷ ' + b + ' × ' + c + ' = ' + s1 + ' × ' + c + ' = ' + ans + '（顆）。'
+      };
+    } else {
+      // 連除（p.106）保證整除
+      ans = rnd(4, 15); b = rnd(2, 5); c = rnd(4, 12);
+      s1 = ans * c; a = s1 * b;
+      return {
+        kind: 'num', unit: '元', answer: ans,
+        prompt: '一打原子筆有 ' + c + ' 枝，買了 ' + b + ' 打共付了 ' + a + ' 元，平均一枝多少元？',
+        expr: a + ' ÷ ' + b + ' ÷ ' + c,
+        hintRule: '只有連除沒有括號時，由左而右先算一打多少元，再除以一打的枝數！',
+        steps: [
+          { label: '第 1 步（先算 1 打多少元）', expr: a + ' ÷ ' + b, answer: s1 },
+          { label: '第 2 步（再算 1 枝多少元）', expr: s1 + ' ÷ ' + c, answer: ans }
+        ],
+        explain: a + ' ÷ ' + b + ' ÷ ' + c + ' = ' + s1 + ' ÷ ' + c + ' = ' + ans + '（元）。'
+      };
+    }
+  }
+
+  if (typeId === 'mul_div_paren') {
+    v = rnd(0, 1);
+    if (v === 0) {
+      // 色紙平分（p.106）total ÷ (groups × perGroup)
+      ans = rnd(3, 14);
+      var gr = rnd(3, 6), pg = rnd(4, 8);
+      s1 = gr * pg; a = ans * s1;
+      return {
+        kind: 'num', unit: '張', answer: ans,
+        prompt: '老師準備 ' + a + ' 張色紙，平分給班上 ' + gr + ' 組學生，每組有 ' + pg + ' 人，每人分到幾張色紙？',
+        expr: a + ' ÷ (' + gr + ' × ' + pg + ')',
+        hintRule: '算式中有括號時，先算括號內「全班共有幾人」，再用色紙總數平分！',
+        steps: [
+          { label: '第 1 步（先算括號內：共有幾人）', expr: gr + ' × ' + pg, answer: s1 },
+          { label: '第 2 步（再把色紙平分）', expr: a + ' ÷ ' + s1, answer: ans }
+        ],
+        explain: a + ' ÷ (' + gr + ' × ' + pg + ') = ' + a + ' ÷ ' + s1 + ' = ' + ans + '（張）。'
+      };
+    } else {
+      // 創客營電池分組（p.107）total ÷ (kids ÷ perGroup)
+      s1 = rnd(4, 10); // 組數
+      var pg2 = rnd(4, 8);
+      var kids = s1 * pg2;
+      ans = rnd(12, 42);
+      var batteries = s1 * ans;
+      return {
+        kind: 'num', unit: '顆', answer: ans,
+        prompt: '有 ' + kids + ' 個小朋友參加創客營，每 ' + pg2 + ' 人編成一組，老師準備 ' + batteries + ' 顆電池平分給每一組，每組分到幾顆？',
+        expr: batteries + ' ÷ (' + kids + ' ÷ ' + pg2 + ')',
+        hintRule: '先算括號內的「編成幾組」，再用電池總數除以組數！',
+        steps: [
+          { label: '第 1 步（先算括號內：編成幾組）', expr: kids + ' ÷ ' + pg2, answer: s1 },
+          { label: '第 2 步（再算每組幾顆電池）', expr: batteries + ' ÷ ' + s1, answer: ans }
+        ],
+        explain: batteries + ' ÷ (' + kids + ' ÷ ' + pg2 + ') = ' + batteries + ' ÷ ' + s1 + ' = ' + ans + '（顆）。'
+      };
+    }
+  }
+
+  if (typeId === 'as_mul_order') {
+    v = rnd(0, 1);
+    if (v === 0) {
+      // 動物園門票（p.108）a + b × c
+      a = rnd(20, 65); b = rnd(30, 95); c = rnd(2, 5);
+      s1 = b * c; ans = a + s1;
+      return {
+        kind: 'num', unit: '元', answer: ans,
+        prompt: '動物園一張學生票 ' + a + ' 元、一張成人票 ' + b + ' 元，爸爸買 1 張學生票和 ' + c + ' 張成人票，共要付多少元？',
+        expr: a + ' + ' + b + ' × ' + c,
+        hintRule: '沒有括號時，加減和乘混合要「先算乘法，再算加減」！',
+        steps: [
+          { label: '第 1 步（先算乘：' + c + ' 張成人票多少元）', expr: b + ' × ' + c, answer: s1 },
+          { label: '第 2 步（再算加：加上學生票）', expr: a + ' + ' + s1, answer: ans }
+        ],
+        explain: '先乘後加：先算 ' + b + ' × ' + c + ' = ' + s1 + '，再算 ' + a + ' + ' + s1 + ' = ' + ans + '（元）。'
+      };
+    } else {
+      // 買冰淇淋 / T 恤找零（p.108）pay - price × qty
+      var isShirt = rnd(0, 1) === 1;
+      if (isShirt) {
+        b = rnd(180, 290); qty = rnd(2, 3); pay = 1000;
+        s1 = b * qty; ans = pay - s1;
+        return {
+          kind: 'num', unit: '元', answer: ans,
+          prompt: '每件紀念 T 恤 ' + b + ' 元，媽媽買了 ' + qty + ' 件，付了一張 1000 元鈔票後，可以找回多少元？',
+          expr: pay + ' - ' + b + ' × ' + qty,
+          hintRule: '加減與乘混合時，要「先算乘法，再算減法」！',
+          steps: [
+            { label: '第 1 步（先算乘：買衣服共花多少元）', expr: b + ' × ' + qty, answer: s1 },
+            { label: '第 2 步（再算減：付的錢扣掉花費）', expr: pay + ' - ' + s1, answer: ans }
+          ],
+          explain: '先乘後減：先算 ' + b + ' × ' + qty + ' = ' + s1 + '，再算 ' + pay + ' - ' + s1 + ' = ' + ans + '（元）。'
+        };
+      } else {
+        b = rnd(35, 75); qty = rnd(2, 5); pay = Math.ceil((b * qty + 35) / 100) * 100;
+        s1 = b * qty; ans = pay - s1;
+        return {
+          kind: 'num', unit: '元', answer: ans,
+          prompt: '爸爸給品妍 ' + pay + ' 元鈔票，買了 ' + qty + ' 個每個 ' + b + ' 元的冰淇淋後，會找回多少元？',
+          expr: pay + ' - ' + b + ' × ' + qty,
+          hintRule: '加減與乘混合時，一定要「先算乘法，再算減法」！',
+          steps: [
+            { label: '第 1 步（先算乘：冰淇淋總價）', expr: b + ' × ' + qty, answer: s1 },
+            { label: '第 2 步（再算減：找回多少元）', expr: pay + ' - ' + s1, answer: ans }
+          ],
+          explain: '先乘後減：先算 ' + b + ' × ' + qty + ' = ' + s1 + '，再算 ' + pay + ' - ' + s1 + ' = ' + ans + '（元）。'
+        };
+      }
+    }
+  }
+
+  if (typeId === 'as_mul_paren') {
+    v = rnd(0, 1);
+    if (v === 0) {
+      // 便當 + 果汁（p.109）
+      a = rnd(55, 95); b = rnd(15, 40); qty = rnd(2, 5);
+      s1 = a + b; ans = s1 * qty;
+      return {
+        kind: 'num', unit: '元', answer: ans,
+        prompt: '中午媽媽買了 ' + qty + ' 個 ' + a + ' 元的鮭魚便當和 ' + qty + ' 瓶 ' + b + ' 元的果汁，一共花了多少元？',
+        expr: '(' + a + ' + ' + b + ') × ' + qty,
+        hintRule: '有括號時要「先算括號裡面」：先算 1 組便當加果汁是多少元，再乘以組數！',
+        steps: [
+          { label: '第 1 步（先算括號內：1 組多少元）', expr: a + ' + ' + b, answer: s1 },
+          { label: '第 2 步（再乘以 ' + qty + ' 組）', expr: s1 + ' × ' + qty, answer: ans }
+        ],
+        explain: '(' + a + ' + ' + b + ') × ' + qty + ' = ' + s1 + ' × ' + qty + ' = ' + ans + '（元）。'
+      };
+    } else {
+      // 特價鑰匙圈省多少錢（p.109）
+      var sale = rnd(28, 65), save = rnd(7, 22); orig = sale + save; qty = rnd(3, 8);
+      s1 = save; ans = s1 * qty;
+      return {
+        kind: 'num', unit: '元', answer: ans,
+        prompt: '鑰匙圈原價一個 ' + orig + ' 元，今日特價一個 ' + sale + ' 元。品妍買了 ' + qty + ' 個，比原價省了多少元？',
+        expr: '(' + orig + ' - ' + sale + ') × ' + qty,
+        hintRule: '有括號先算括號內：先算「1 個省幾元」，再乘以買幾個！',
+        steps: [
+          { label: '第 1 步（先算括號內：1 個省幾元）', expr: orig + ' - ' + sale, answer: s1 },
+          { label: '第 2 步（再乘以買的數量）', expr: s1 + ' × ' + qty, answer: ans }
+        ],
+        explain: '(' + orig + ' - ' + sale + ') × ' + qty + ' = ' + s1 + ' × ' + qty + ' = ' + ans + '（元）。'
+      };
+    }
+  }
+
+  if (typeId === 'as_div_order') {
+    v = rnd(0, 2);
+    if (v === 0) {
+      // 哈密瓜裝箱（p.110）
+      var perBox = rnd(4, 9), todayBoxes = rnd(12, 48), totalMelons = perBox * todayBoxes, prevBoxes = rnd(15, 48);
+      s1 = todayBoxes; ans = prevBoxes + s1;
+      return {
+        kind: 'num', unit: '箱', answer: ans,
+        prompt: '果園哈密瓜每 ' + perBox + ' 個裝一箱。昨天採收 ' + prevBoxes + ' 箱，今天採收 ' + totalMelons + ' 個，兩天共採收幾箱？',
+        expr: prevBoxes + ' + ' + totalMelons + ' ÷ ' + perBox,
+        hintRule: '沒有括號時，加減和除混合要「先算除法，再算加減」！',
+        steps: [
+          { label: '第 1 步（先算除：今天裝成幾箱）', expr: totalMelons + ' ÷ ' + perBox, answer: s1 },
+          { label: '第 2 步（再算加：兩天共有幾箱）', expr: prevBoxes + ' + ' + s1, answer: ans }
+        ],
+        explain: '先除後加：先算 ' + totalMelons + ' ÷ ' + perBox + ' = ' + s1 + '，再算 ' + prevBoxes + ' + ' + s1 + ' = ' + ans + '（箱）。'
+      };
+    } else if (v === 1) {
+      // 合買蛋糕（p.110）
+      var people = pick([2, 3, 4]), share = pick([90, 120, 150, 160, 180, 210]), cake = people * share;
+      var wallet = Math.ceil((share + 80) / 100) * 100 + pick([0, 100]);
+      s1 = share; ans = wallet - s1;
+      return {
+        kind: 'num', unit: '元', answer: ans,
+        prompt: '宇翔有 ' + wallet + ' 元，和家人共 ' + people + ' 人合買一個 ' + cake + ' 元的生日蛋糕，每人出一樣多，宇翔還剩下多少元？',
+        expr: wallet + ' - ' + cake + ' ÷ ' + people,
+        hintRule: '加減與除混合時，要「先算除法」算出一人出多少，再從錢包裡扣掉！',
+        steps: [
+          { label: '第 1 步（先算除：一人要出幾元）', expr: cake + ' ÷ ' + people, answer: s1 },
+          { label: '第 2 步（再算減：還剩幾元）', expr: wallet + ' - ' + s1, answer: ans }
+        ],
+        explain: '先除後減：先算 ' + cake + ' ÷ ' + people + ' = ' + s1 + '，再算 ' + wallet + ' - ' + s1 + ' = ' + ans + '（元）。'
+      };
+    } else {
+      // 小餐包裝袋賣出（p.110）
+      var perBag = rnd(4, 9), bags = rnd(12, 26), totalRolls = perBag * bags, sold = rnd(5, bags - 3);
+      s1 = bags; ans = bags - sold;
+      return {
+        kind: 'num', unit: '袋', answer: ans,
+        prompt: totalRolls + ' 個小餐包出爐，每 ' + perBag + ' 個裝成一袋，賣出 ' + sold + ' 袋後，還剩下幾袋？',
+        expr: totalRolls + ' ÷ ' + perBag + ' - ' + sold,
+        hintRule: '先算除法（共裝幾袋），再減掉賣出的袋數！',
+        steps: [
+          { label: '第 1 步（先算除：一共裝成幾袋）', expr: totalRolls + ' ÷ ' + perBag, answer: s1 },
+          { label: '第 2 步（再算減：剩下幾袋）', expr: s1 + ' - ' + sold, answer: ans }
+        ],
+        explain: totalRolls + ' ÷ ' + perBag + ' - ' + sold + ' = ' + s1 + ' - ' + sold + ' = ' + ans + '（袋）。'
+      };
+    }
+  }
+
+  if (typeId === 'as_div_paren') {
+    v = rnd(0, 1);
+    if (v === 0) {
+      // 甲乙兩班摺紙（p.111）total ÷ (a + b)
+      var totalKids = pick([20, 24, 25, 30, 36, 40, 48, 50]);
+      var clsA = Math.floor(totalKids / 2) + rnd(-3, 3);
+      var clsB = totalKids - clsA;
+      ans = rnd(4, 14);
+      var totPaper = ans * totalKids;
+      return {
+        kind: 'num', unit: '個', answer: ans,
+        prompt: '四年甲班有 ' + clsA + ' 人，乙班有 ' + clsB + ' 人，兩班共要摺 ' + totPaper + ' 個紙星星，每人摺一樣多，每人要摺幾個？',
+        expr: totPaper + ' ÷ (' + clsA + ' + ' + clsB + ')',
+        hintRule: '有括號先算括號內（兩班共有幾人），再把總數平分給所有人！',
+        steps: [
+          { label: '第 1 步（先算括號內：兩班共幾人）', expr: clsA + ' + ' + clsB, answer: totalKids },
+          { label: '第 2 步（再算每人摺幾個）', expr: totPaper + ' ÷ ' + totalKids, answer: ans }
+        ],
+        explain: totPaper + ' ÷ (' + clsA + ' + ' + clsB + ') = ' + totPaper + ' ÷ ' + totalKids + ' = ' + ans + '（個）。'
+      };
+    } else {
+      // 打破雞蛋後裝盒（p.111）(total - broken) ÷ perBox
+      var eggBox = pick([6, 8, 9, 10, 12]);
+      ans = rnd(12, 32);
+      s1 = ans * eggBox;
+      var broken = rnd(4, 15);
+      var eggAll = s1 + broken;
+      return {
+        kind: 'num', unit: '盒', answer: ans,
+        prompt: '一箱雞蛋有 ' + eggAll + ' 顆，搬運時打破了 ' + broken + ' 顆，剩下的每 ' + eggBox + ' 顆裝成一盒，可以裝成幾盒？',
+        expr: '(' + eggAll + ' - ' + broken + ') ÷ ' + eggBox,
+        hintRule: '有括號先算括號內（剩下幾顆完好雞蛋），再除以每盒的顆數！',
+        steps: [
+          { label: '第 1 步（先算括號內：剩幾顆蛋）', expr: eggAll + ' - ' + broken, answer: s1 },
+          { label: '第 2 步（再算可以裝幾盒）', expr: s1 + ' ÷ ' + eggBox, answer: ans }
+        ],
+        explain: '(' + eggAll + ' - ' + broken + ') ÷ ' + eggBox + ' = ' + s1 + ' ÷ ' + eggBox + ' = ' + ans + '（盒）。'
+      };
+    }
+  }
+
+  if (typeId === 'mixed_calc') {
+    v = rnd(0, 5);
+    if (v === 0) {
+      b = rnd(14, 38); c = rnd(15, 42); s1 = b + c; a = s1 + rnd(5, 35); ans = a - s1;
+      return {
+        kind: 'num', unit: '', answer: ans, prompt: '請算算看這個四則混合算式的答案：',
+        expr: a + ' - (' + b + ' + ' + c + ')',
+        hintRule: '有括號時，一定要先算括號內的算式！',
+        steps: [
+          { label: '第 1 步（先算括號內）', expr: b + ' + ' + c, answer: s1 },
+          { label: '第 2 步（再算減法）', expr: a + ' - ' + s1, answer: ans }
+        ],
+        explain: a + ' - (' + b + ' + ' + c + ') = ' + a + ' - ' + s1 + ' = ' + ans + '。'
+      };
+    } else if (v === 1) {
+      c = rnd(8, 22); b = c + rnd(6, 20); s1 = b - c; a = s1 + rnd(18, 45); ans = a - s1;
+      return {
+        kind: 'num', unit: '', answer: ans, prompt: '請算算看這個含括號算式的答案：',
+        expr: a + ' - (' + b + ' - ' + c + ')',
+        hintRule: '有括號先算括號內的減法！',
+        steps: [
+          { label: '第 1 步（先算括號內）', expr: b + ' - ' + c, answer: s1 },
+          { label: '第 2 步（再算外面減法）', expr: a + ' - ' + s1, answer: ans }
+        ],
+        explain: a + ' - (' + b + ' - ' + c + ') = ' + a + ' - ' + s1 + ' = ' + ans + '。'
+      };
+    } else if (v === 2) {
+      b = rnd(11, 22); c = rnd(4, 9); s1 = b * c; a = s1 + rnd(12, 55); ans = a - s1;
+      return {
+        kind: 'num', unit: '', answer: ans, prompt: '請依照四則運算規則計算：',
+        expr: a + ' - ' + b + ' × ' + c,
+        hintRule: '沒有括號、加減乘除混合時，要「先乘除後加減」！',
+        steps: [
+          { label: '第 1 步（先算乘法）', expr: b + ' × ' + c, answer: s1 },
+          { label: '第 2 步（再算減法）', expr: a + ' - ' + s1, answer: ans }
+        ],
+        explain: '先算 ' + b + ' × ' + c + ' = ' + s1 + '，再算 ' + a + ' - ' + s1 + ' = ' + ans + '。'
+      };
+    } else if (v === 3) {
+      c = rnd(4, 12); s1 = rnd(6, 18); b = c * s1; a = s1 + rnd(20, 75); ans = a - s1;
+      return {
+        kind: 'num', unit: '', answer: ans, prompt: '請依照四則運算規則計算：',
+        expr: a + ' - ' + b + ' ÷ ' + c,
+        hintRule: '沒有括號時，要「先算除法，再算減法」！',
+        steps: [
+          { label: '第 1 步（先算除法）', expr: b + ' ÷ ' + c, answer: s1 },
+          { label: '第 2 步（再算減法）', expr: a + ' - ' + s1, answer: ans }
+        ],
+        explain: '先算 ' + b + ' ÷ ' + c + ' = ' + s1 + '，再算 ' + a + ' - ' + s1 + ' = ' + ans + '。'
+      };
+    } else if (v === 4) {
+      b = rnd(3, 12); s1 = rnd(12, 45); a = b * s1; c = rnd(3, 9); ans = s1 * c;
+      return {
+        kind: 'num', unit: '', answer: ans, prompt: '只有乘除沒有括號，答案是多少？',
+        expr: a + ' ÷ ' + b + ' × ' + c,
+        hintRule: '只有乘除沒有括號時，要「由左而右」計算！',
+        steps: [
+          { label: '第 1 步（由左而右先除）', expr: a + ' ÷ ' + b, answer: s1 },
+          { label: '第 2 步（再算乘法）', expr: s1 + ' × ' + c, answer: ans }
+        ],
+        explain: a + ' ÷ ' + b + ' × ' + c + ' = ' + s1 + ' × ' + c + ' = ' + ans + '。'
+      };
+    } else {
+      a = rnd(18, 52); b = rnd(12, 36); c = rnd(2, 5); s1 = a + b; ans = s1 * c;
+      return {
+        kind: 'num', unit: '', answer: ans, prompt: '請算算看這個含括號算式的答案：',
+        expr: '(' + a + ' + ' + b + ') × ' + c,
+        hintRule: '有括號先算括號內的加法，再乘以外面的數！',
+        steps: [
+          { label: '第 1 步（先算括號內）', expr: a + ' + ' + b, answer: s1 },
+          { label: '第 2 步（再算乘法）', expr: s1 + ' × ' + c, answer: ans }
+        ],
+        explain: '(' + a + ' + ' + b + ') × ' + c + ' = ' + s1 + ' × ' + c + ' = ' + ans + '。'
+      };
+    }
+  }
+
+  if (typeId === 'same_or_diff') {
+    // 課本 p.103 / 107 / 109 / 111 / 113：不用計算，判斷答案相同或不同！
+    var isSame = rnd(0, 1) === 0;
+    var pairKind = rnd(0, 3);
+    if (isSame) {
+      if (pairKind === 0) {
+        a = rnd(25, 95); b = rnd(12, 40); c = rnd(2, 6);
+        var l1 = a + b * c;
+        return {
+          kind: 'bool', answer: 'same',
+          prompt: '不用計算，判斷下面兩個算式的答案「相同」還是「不同」？',
+          expr: a + ' + (' + b + ' × ' + c + ')  和  ' + a + ' + ' + b + ' × ' + c,
+          hintRule: '沒有括號時，乘法本來就比加法先算，所以括號拿掉順序一樣！',
+          explain: '【相同】因為「先乘除後加減」，加不加括號都會先算 ' + b + ' × ' + c + ' = ' + (b * c) + '，答案都是 ' + l1 + '！'
+        };
+      } else if (pairKind === 1) {
+        c = rnd(2, 8); s1 = rnd(6, 20); b = c * s1; a = s1 + rnd(15, 65);
+        return {
+          kind: 'bool', answer: 'same',
+          prompt: '不用計算，判斷下面兩個算式的答案「相同」還是「不同」？',
+          expr: a + ' - (' + b + ' ÷ ' + c + ')  和  ' + a + ' - ' + b + ' ÷ ' + c,
+          hintRule: '沒有括號時，除法本來就比減法先算！',
+          explain: '【相同】因為除法本來就先算（' + b + ' ÷ ' + c + ' = ' + s1 + '），兩個算式答案都是 ' + (a - s1) + '！'
+        };
+      } else if (pairKind === 2) {
+        a = rnd(40, 88); b = rnd(10, 22); c = rnd(6, 15);
+        return {
+          kind: 'bool', answer: 'same',
+          prompt: '不用計算，判斷下面兩個算式的答案「相同」還是「不同」？',
+          expr: '(' + a + ' - ' + b + ') - ' + c + '  和  ' + a + ' - ' + b + ' - ' + c,
+          hintRule: '只有加減沒有括號時，由左而右計算，本來就先算前面兩個！',
+          explain: '【相同】兩個都是先算 ' + a + ' - ' + b + ' = ' + (a - b) + '，再減 ' + c + '，答案都是 ' + (a - b - c) + '！'
+        };
+      } else {
+        a = rnd(3, 12); b = rnd(3, 8); c = rnd(2, 5);
+        return {
+          kind: 'bool', answer: 'same',
+          prompt: '不用計算，判斷下面兩個算式的答案「相同」還是「不同」？',
+          expr: '(' + a + ' × ' + b + ') × ' + c + '  和  ' + a + ' × ' + b + ' × ' + c,
+          hintRule: '只有連乘沒有括號時，由左而右本來就先算前面兩個！',
+          explain: '【相同】兩個都是先算 ' + a + ' × ' + b + ' = ' + (a * b) + '，再乘 ' + c + '，答案都是 ' + (a * b * c) + '！'
+        };
+      }
+    } else {
+      if (pairKind === 0) {
+        a = rnd(4, 9); b = rnd(12, 48); c = rnd(5, 18);
+        return {
+          kind: 'bool', answer: 'diff',
+          prompt: '不用計算，判斷下面兩個算式的答案「相同」還是「不同」？',
+          expr: a + ' × (' + b + ' + ' + c + ')  和  ' + a + ' × ' + b + ' + ' + c,
+          hintRule: '看清楚！拿掉括號後，會變成先算哪一個部分呢？',
+          explain: '【不同】左邊先算 ' + b + ' + ' + c + ' 結果是 ' + (a * (b + c)) + '；右邊先算 ' + a + ' × ' + b + ' 結果是 ' + (a * b + c) + '，順序改變了！'
+        };
+      } else if (pairKind === 1) {
+        b = rnd(12, 26); c = rnd(6, 15); a = b + c + rnd(10, 32);
+        return {
+          kind: 'bool', answer: 'diff',
+          prompt: '不用計算，判斷下面兩個算式的答案「相同」還是「不同」？',
+          expr: a + ' - (' + b + ' + ' + c + ')  和  ' + a + ' - ' + b + ' + ' + c,
+          hintRule: '括號裡是加法，拿掉括號後變成由左而右先減再加！',
+          explain: '【不同】左邊是 ' + a + ' - ' + (b + c) + ' = ' + (a - b - c) + '；右邊是 ' + (a - b) + ' + ' + c + ' = ' + (a - b + c) + '！'
+        };
+      } else if (pairKind === 2) {
+        c = rnd(6, 14); b = c + rnd(6, 16); a = b + rnd(20, 48);
+        return {
+          kind: 'bool', answer: 'diff',
+          prompt: '不用計算，判斷下面兩個算式的答案「相同」還是「不同」？',
+          expr: a + ' - (' + b + ' - ' + c + ')  和  ' + a + ' - ' + b + ' - ' + c,
+          hintRule: '有括號時先算後面兩數相減，沒有括號時由左而右先減！',
+          explain: '【不同】左邊是 ' + a + ' - ' + (b - c) + ' = ' + (a - (b - c)) + '；右邊是 ' + (a - b) + ' - ' + c + ' = ' + (a - b - c) + '！'
+        };
+      } else {
+        b = rnd(2, 6); c = rnd(2, 4); s1 = rnd(4, 15); a = s1 * b * c;
+        return {
+          kind: 'bool', answer: 'diff',
+          prompt: '不用計算，判斷下面兩個算式的答案「相同」還是「不同」？',
+          expr: a + ' ÷ (' + b + ' × ' + c + ')  和  ' + a + ' ÷ ' + b + ' × ' + c,
+          hintRule: '括號拿掉後變成只有乘除，必須由左而右計算！',
+          explain: '【不同】左邊是 ' + a + ' ÷ ' + (b * c) + ' = ' + s1 + '；右邊是 ' + (a / b) + ' × ' + c + ' = ' + (a / b * c) + '！'
+        };
+      }
+    }
+  }
+
+  if (typeId === 'word_p114') {
+    // 課本 p.114 練習百分百 4 大生活應用題（全動態換數字）
+    v = rnd(0, 3);
+    if (v === 0) {
+      // ① 棒棒糖特價買幾枝
+      var unitSale = rnd(14, 28); disc = rnd(4, 9); orig = unitSale + disc; ans = rnd(6, 16);
+      var paid = unitSale * ans;
+      return {
+        kind: 'num', unit: '枝', answer: ans,
+        prompt: '一枝棒棒糖原價 ' + orig + ' 元，糖果店特價每枝便宜 ' + disc + ' 元。品睿共付了 ' + paid + ' 元，是買了幾枝棒棒糖？',
+        expr: paid + ' ÷ (' + orig + ' - ' + disc + ')',
+        hintRule: '先算出特價一枝幾元（用括號包起來），再用總金額去除以特價！',
+        steps: [
+          { label: '第 1 步（先算括號內：特價一枝幾元）', expr: orig + ' - ' + disc, answer: unitSale },
+          { label: '第 2 步（再算買了幾枝）', expr: paid + ' ÷ ' + unitSale, answer: ans }
+        ],
+        explain: paid + ' ÷ (' + orig + ' - ' + disc + ') = ' + paid + ' ÷ ' + unitSale + ' = ' + ans + '（枝）。'
+      };
+    } else if (v === 1) {
+      // ② 折價券加鈔票付午餐費找回多少
+      var coupon = pick([50, 100]), bill = 500, meal = rnd(420, coupon + bill - 15);
+      s1 = coupon + bill; ans = s1 - meal;
+      return {
+        kind: 'num', unit: '元', answer: ans,
+        prompt: '家人的午餐費共 ' + meal + ' 元，爸爸用一張 ' + coupon + ' 元折價券和一張 ' + bill + ' 元鈔票付錢，會找回多少元？',
+        expr: coupon + ' + ' + bill + ' - ' + meal,
+        hintRule: '先算折價券加鈔票共付了多少元，再扣掉午餐費！',
+        steps: [
+          { label: '第 1 步（先算付出的總價值）', expr: coupon + ' + ' + bill, answer: s1 },
+          { label: '第 2 步（再扣掉午餐費）', expr: s1 + ' - ' + meal, answer: ans }
+        ],
+        explain: coupon + ' + ' + bill + ' - ' + meal + ' = ' + s1 + ' - ' + meal + ' = ' + ans + '（元）。'
+      };
+    } else if (v === 2) {
+      // ③ 果凍好幾桶平分給同學
+      var kids2 = pick([10, 12, 15, 16, 20, 24, 25]);
+      ans = rnd(4, 9);
+      var totJelly = kids2 * ans;
+      var buckets = pick([2, 3, 4, 5].filter(function(k){ return totJelly % k === 0; }));
+      if (!buckets) { buckets = 4; kids2 = 20; ans = rnd(5, 9); totJelly = kids2 * ans; }
+      var perB = totJelly / buckets;
+      return {
+        kind: 'num', unit: '個', answer: ans,
+        prompt: '一桶果凍有 ' + perB + ' 個，姐姐買了 ' + buckets + ' 桶，要平分給 ' + kids2 + ' 位同學，每位同學分到幾個果凍？',
+        expr: perB + ' × ' + buckets + ' ÷ ' + kids2,
+        hintRule: '沒有括號由左而右：先算出果凍總數，再平分給所有同學！',
+        steps: [
+          { label: '第 1 步（先算總共有幾個果凍）', expr: perB + ' × ' + buckets, answer: totJelly },
+          { label: '第 2 步（再平分給 ' + kids2 + ' 位同學）', expr: totJelly + ' ÷ ' + kids2, answer: ans }
+        ],
+        explain: perB + ' × ' + buckets + ' ÷ ' + kids2 + ' = ' + totJelly + ' ÷ ' + kids2 + ' = ' + ans + '（個）。'
+      };
+    } else {
+      // ④ 兩種肉乾各買幾包
+      var p1 = pick([110, 120, 130, 140, 150]), p2 = pick([160, 170, 180, 190, 210]);
+      qty = rnd(3, 6); s1 = p1 + p2; ans = s1 * qty;
+      return {
+        kind: 'num', unit: '元', answer: ans,
+        prompt: '一包豬肉乾 ' + p1 + ' 元，一包牛肉乾 ' + p2 + ' 元，媽媽各買 ' + qty + ' 包，共花了多少元？',
+        expr: '(' + p1 + ' + ' + p2 + ') × ' + qty,
+        hintRule: '有括號先算各買 1 包合起來多少元，再乘以買的組數！',
+        steps: [
+          { label: '第 1 步（先算括號內：各 1 包共幾元）', expr: p1 + ' + ' + p2, answer: s1 },
+          { label: '第 2 步（再乘以 ' + qty + ' 組）', expr: s1 + ' × ' + qty, answer: ans }
+        ],
+        explain: '(' + p1 + ' + ' + p2 + ') × ' + qty + ' = ' + s1 + ' × ' + qty + ' = ' + ans + '（元）。'
+      };
+    }
+  }
+
+  // brain_teaser (動動腦 p.112)
+  var bp = pick(BRAIN_PUZZLES);
+  return {
+    kind: 'choice4',
+    answer: bp.ans,
+    prompt: '動動腦！哪一個算式填入 +、-、×、÷ 或 ( ) 後，結果剛好等於 ' + bp.target + '？',
+    expr: bp.lhs + ' = ' + bp.target,
+    options: shuf(bp.opts),
+    hintRule: '試著套用「先算括號、先乘除後加減、由左而右」把每個選項心算驗證看看！',
+    explain: bp.ans + ' = ' + bp.target + '！' + bp.exp
+  };
+}
+
+// =========================================================================
+// 三、全域狀態
+// =========================================================================
+var db = null, isLocal = false, bc = null;
+var role = '', code = '', room = null, prevStatus = '';
+var goalSel = 120;
+var players = {}, ansList = [], seenEv = {}, evInit = false, unsubs = [];
+var pollT = null, botT = null, botAuto = false;
+var muted = false, toastT = null, confT = null, burstT = null, feedItems = [];
+var localRooms = {};
+
+// 學生個人狀態
+var myId = '', mySeatNo = '', myName = '';
+var myEnergy = 0, myOk = 0, myNo = 0, myCnt = 0, myBt = 0, myRetryWins = 0, myScaffoldDone = 0;
+var myTypeStats = {}; // { typeId: { ok, wr } }
+var mastery = {};     // { typeId: { status:'recovering'|'mastered', streak:0, consecWrong:0, wrongCount:0 } }
+var curOrder = null;  // { mode:'normal'|'retry', stars:1|2|3, typeId }
+var curQ = null, qLocked = false;
+var inputVal = '', scaffoldMode = false, scStep = 1, scVal1 = '', scVal2 = '', scDone1 = false;
+var ordersCache = [];
+var curDashTab = 'radar';
+
+// 音效狀態
+var actx = null, toneReady = false;
+
+function $(i) { return document.getElementById(i); }
+function esc(s) { return String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+function fmt(n) { return String(Math.round(n || 0)).replace(/\B(?=(\d{3})+(?!\d))/g, ','); }
+function fmtStu(p) {
+  if (!p) return '';
+  var sn = (p.seatNo != null && String(p.seatNo) !== '') ? (p.seatNo + '號 ') : '';
+  return sn + (p.name || '');
+}
+function showV(id) {
+  var vs = ['v-home', 'v-join', 'v-lobby', 'v-battle', 'v-vic'];
+  for (var i = 0; i < vs.length; i++) $(vs[i]).classList.add('hidden');
+  $(id).classList.remove('hidden');
+}
+function closeModal(id) { if ($(id)) $(id).classList.add('hidden'); }
+function setBadge(t, bg) {
+  var el = $('conn-b');
+  el.textContent = t;
+  el.style.backgroundColor = bg || '#0F172A';
+}
+function toast(m) {
+  var t = $('toast'); t.textContent = m; t.classList.remove('hidden');
+  if (toastT) clearTimeout(toastT);
+  toastT = setTimeout(function() { t.classList.add('hidden'); }, 2800);
+}
+function showErr(m) { $('err-msg').textContent = m; $('err-m').classList.remove('hidden'); setBadge('🔴 異常', '#B91C1C'); }
+
+// =========================================================================
+// 四、音效系統（Tone.js 優先，離線自動備援 Web Audio API，絕無外部音檔）
+// =========================================================================
+function toggleMute() {
+  muted = !muted;
+  $('btn-mute').textContent = muted ? '🔇 靜音' : '🔊 音效';
+}
+function unlockAudio() {
+  try {
+    if (typeof Tone !== 'undefined' && Tone.context && Tone.context.state !== 'running') {
+      Tone.start().then(function() { toneReady = true; }).catch(function() {});
+    }
+    if (!actx) {
+      var C = window.AudioContext || window.webkitAudioContext;
+      if (C) actx = new C();
+    }
+    if (actx && actx.state === 'suspended') actx.resume();
+  } catch (e) {}
+}
+function playNotes(freqs, dur, type) {
+  if (muted) return;
+  try {
+    if (typeof Tone !== 'undefined' && toneReady) {
+      var synth = new Tone.Synth({ oscillator: { type: type || 'triangle' } }).toDestination();
+      var now = Tone.now();
+      for (var i = 0; i < freqs.length; i++) {
+        synth.triggerAttackRelease(freqs[i], dur || '8n', now + i * 0.09);
+      }
+      setTimeout(function() { try { synth.dispose(); } catch (e) {} }, 1800);
+      return;
+    }
+  } catch (e) {}
+  // Fallback Web Audio API
+  try {
+    if (!actx) {
+      var C = window.AudioContext || window.webkitAudioContext;
+      if (C) actx = new C();
+    }
+    if (!actx) return;
+    if (actx.state === 'suspended') actx.resume();
+    for (var j = 0; j < freqs.length; j++) {
+      (function(k, f) {
+        var t = actx.currentTime + k * 0.095;
+        var o = actx.createOscillator(), g = actx.createGain();
+        o.type = type || 'triangle';
+        o.frequency.setValueAtTime(f, t);
+        g.gain.setValueAtTime(0.16, t);
+        g.gain.exponentialRampToValueAtTime(0.001, t + 0.25);
+        o.connect(g); g.connect(actx.destination); o.start(t); o.stop(t + 0.26);
+      })(j, freqs[j]);
+    }
+  } catch (e) {}
+}
+function sfxOk() { playNotes([523.25, 659.25, 783.99], '16n', 'triangle'); }
+function sfxGentleNo() { playNotes([329.63, 277.18], '8n', 'sine'); }
+function sfxBreakthrough() { playNotes([523.25, 659.25, 783.99, 1046.5, 1318.5], '8n', 'triangle'); }
+function sfxLaunch() { playNotes([261.63, 392.0, 523.25, 659.25, 783.99, 1046.5], '8n', 'sawtooth'); }
+
+// =========================================================================
+// 五、全螢幕切換
+// =========================================================================
+function isNativeFS() { return !!(document.fullscreenElement || document.webkitFullscreenElement); }
+function updFSBtn() {
+  var fs = isNativeFS() || document.body.classList.contains('is-fs');
+  if ($('btn-fs')) $('btn-fs').textContent = fs ? '🗗 退出全螢幕' : '⛶ 全螢幕';
+}
+function toggleFS() {
+  if (role !== 'teacher') return;
+  try {
+    if (!isNativeFS() && !document.body.classList.contains('is-fs')) {
+      var el = document.documentElement;
+      if (el.requestFullscreen) el.requestFullscreen().catch(function() {});
+      document.body.classList.add('is-fs');
+    } else {
+      document.body.classList.remove('is-fs');
+      if (isNativeFS() && document.exitFullscreen) document.exitFullscreen().catch(function() {});
+    }
+    updFSBtn();
+  } catch (e) {
+    document.body.classList.toggle('is-fs');
+    updFSBtn();
+  }
+}
+document.addEventListener('fullscreenchange', function() {
+  if (isNativeFS()) document.body.classList.add('is-fs'); else document.body.classList.remove('is-fs');
+  updFSBtn();
+});
+
+// =========================================================================
+// 六、Firebase 雲端初始化與單機備援（BroadcastChannel + localStorage）
+// =========================================================================
+function docId(c) { return ROOM_PREFIX + c; }
+function loadSavedCfg() {
+  try { var raw = localStorage.getItem('space_math_fb_cfg'); if (raw) return JSON.parse(raw); } catch (e) {}
+  return null;
+}
+function getActiveCfg() {
+  var saved = loadSavedCfg();
+  if (saved && saved.apiKey) return saved;
+  return DEFAULT_FIREBASE_CONFIG;
+}
+function initBC() {
+  if (bc) return;
+  try {
+    if (typeof BroadcastChannel !== 'undefined') {
+      bc = new BroadcastChannel('space_math_local_v1');
+      bc.onmessage = function(ev) {
+        if (!isLocal || !ev || !ev.data) return;
+        if (ev.data.type === 'sync' && ev.data.code === code) {
+          localRooms[code] = ev.data.payload;
+          applyLocalSnapshot(ev.data.ev);
+        }
+      };
+    }
+  } catch (e) {}
+}
+function broadcastLocal(evObj) {
+  if (!isLocal || !code || !localRooms[code]) return;
+  try { localStorage.setItem('space_math_room_' + code, JSON.stringify(localRooms[code])); } catch (e) {}
+  try { if (bc) bc.postMessage({ type: 'sync', code: code, payload: localRooms[code], ev: evObj || null }); } catch (e) {}
+}
+function initFB() {
+  var cfg = getActiveCfg();
+  if (!cfg || !cfg.apiKey || typeof firebase === 'undefined') {
+    isLocal = true; db = null; initBC();
+    setBadge('🟡 單機模式', '#B45309');
+    if ($('home-mode-tip')) $('home-mode-tip').innerHTML = '⚠️ 目前未連線至 Firebase，使用單機模式（同一瀏覽器開多分頁仍可同步體驗！）。';
+    return true;
+  }
+  try {
+    if (!firebase.apps.length) firebase.initializeApp(cfg);
+    db = firebase.firestore();
+    isLocal = false;
+    setBadge('🟢 雲端（' + (cfg.projectId || 'boss-6537d') + '）', '#15803D');
+    if ($('home-mode-tip')) $('home-mode-tip').innerHTML = '🟢 已連線 Firebase 雲端專案 <b>' + esc(cfg.projectId) + '</b>，房號前綴 <b>SPACE_</b>，全班平板可即時同步合作建造！';
+    return true;
+  } catch (e) {
+    isLocal = true; db = null; initBC();
+    setBadge('🟡 單機模式', '#B45309');
+    if ($('home-mode-tip')) $('home-mode-tip').innerHTML = '⚠️ 雲端連線失敗，已自動切換為單機備援模式。';
+    return true;
+  }
+}
+function openCfgModal() {
+  $('cfg-msg').textContent = '';
+  $('in-fb-raw').value = JSON.stringify(getActiveCfg(), null, 2);
+  $('cfg-m').classList.remove('hidden');
+}
+function saveFbCfg() {
+  var raw = $('in-fb-raw').value || '', parsed = null;
+  try { parsed = JSON.parse(raw); } catch (e) { parsed = {}; }
+  if (!parsed.apiKey || !parsed.projectId) {
+    var keys = ['apiKey','authDomain','databaseURL','projectId','storageBucket','messagingSenderId','appId'];
+    for (var i = 0; i < keys.length; i++) {
+      var m = raw.match(new RegExp(keys[i] + '\\s*:\\s*[\'"]([^\'"]+)[\'"]'));
+      if (m && m[1]) parsed[keys[i]] = m[1];
+    }
+  }
+  if (!parsed.apiKey || !parsed.projectId) { $('cfg-msg').textContent = '無法解析 apiKey 或 projectId'; return; }
+  try { localStorage.setItem('space_math_fb_cfg', JSON.stringify(parsed)); } catch (e) {}
+  closeModal('cfg-m'); toast('已儲存設定，重新載入中…');
+  setTimeout(function() { window.location.reload(); }, 500);
+}
+function useDefaultCloud() {
+  try { localStorage.removeItem('space_math_fb_cfg'); } catch (e) {}
+  closeModal('cfg-m'); toast('已恢復內建 boss-6537d 設定');
+  setTimeout(function() { window.location.reload(); }, 450);
+}
+function retryConn() { closeModal('err-m'); initFB(); if (code) { attach(code); manualSync(); } }
+
+function clrSubs() {
+  for (var i = 0; i < unsubs.length; i++) { try { unsubs[i](); } catch (e) {} }
+  unsubs = [];
+  if (pollT) { clearInterval(pollT); pollT = null; }
+  if (botT) { clearInterval(botT); botT = null; }
+  botAuto = false;
+  if ($('btn-bot-auto')) $('btn-bot-auto').textContent = '▶️ 自動建造';
+}
+function goHome() {
+  clrSubs(); stopConf();
+  role = ''; code = ''; room = null; prevStatus = ''; players = {}; feedItems = [];
+  $('btn-dash').classList.add('hidden');
+  $('btn-fs').classList.add('hidden');
+  $('btn-end-game').classList.add('hidden');
+  showV('v-home');
+}
+function genCode() { return String(1000 + Math.floor(Math.random() * 9000)); }
+function joinUrl() { return window.location.origin + window.location.pathname + '?room=' + code; }
+function renderQR(id, size) {
+  var el = $(id); if (!el) return;
+  el.innerHTML = '';
+  try {
+    if (typeof QRCode !== 'undefined') {
+      new QRCode(el, { text: joinUrl(), width: size, height: size, colorDark: '#0F172A', colorLight: '#FFFFFF' });
+    } else {
+      el.innerHTML = '<span class="text-xs text-rose-600 font-bold">請複製連結</span>';
+    }
+  } catch (e) { el.innerHTML = '<span class="text-xs text-rose-600 font-bold">請複製連結</span>'; }
+}
+function copyUrl() {
+  var u = joinUrl();
+  try {
+    var ta = document.createElement('textarea');
+    ta.value = u; document.body.appendChild(ta); ta.select();
+    document.execCommand('copy'); document.body.removeChild(ta);
+    toast('已複製學生加入連結！');
+  } catch (e) { toast(u); }
+}
+
+// =========================================================================
+// 七、老師開房、控制建造、模擬學生
+// =========================================================================
+function setGoalPreset(v) {
+  goalSel = v;
+  var ps = [60, 120, 180, 240];
+  for (var i = 0; i < ps.length; i++) {
+    var b = $('tg-' + ps[i]);
+    if (!b) continue;
+    if (ps[i] === v) b.className = 'g-btn p-2.5 rounded-xl border-2 border-orange-500 bg-orange-50 text-orange-700 text-center font-black';
+    else b.className = 'g-btn p-2.5 rounded-xl border-2 border-slate-300 bg-slate-50 text-center font-black';
+  }
+  if (code && role === 'teacher' && room && room.status === 'lobby') {
+    if (isLocal) { localRooms[code].room.targetEnergy = v; broadcastLocal(); applyLocalSnapshot(); }
+    else if (db) db.collection('rooms').doc(docId(code)).update({ targetEnergy: v }).catch(function() {});
+    toast('建造目標已設為 ' + v + ' 能量');
+  }
+}
+function applyCustomGoal() {
+  var v = parseInt($('in-custom-goal').value, 10);
+  if (!v || v < 10 || v > 2000) { toast('請輸入 10～2000 之間的目標能量'); return; }
+  setGoalPreset(v);
+}
+function scopeLabel(sc) {
+  var map = {
+    all: '全部活動 1～5', a1: '活動 1 加減併式', a2: '活動 2 乘除併式',
+    a3: '活動 3 加減與乘', a4: '活動 4 加減與除', a5: '活動 5 混合與應用'
+  };
+  return map[sc] || '全部活動 1～5';
+}
+function openLobby() {
+  unlockAudio(); initFB(); clrSubs(); stopConf();
+  role = 'teacher'; code = genCode(); goalSel = 120; prevStatus = '';
+  players = {}; ansList = []; seenEv = {}; evInit = false; feedItems = [];
+  room = {
+    gameType: 'space_base_math', status: 'lobby',
+    targetEnergy: goalSel, currentEnergy: 0,
+    activityScope: 'all', totalSolved: 0, totalBreakthroughs: 0,
+    createdAt: Date.now(), startedAt: 0
+  };
+  function done() {
+    $('l-code').textContent = code;
+    $('s-code').textContent = code;
+    $('l-url').textContent = joinUrl();
+    renderQR('l-qr', 156);
+    renderQR('s-qr', 82);
+    setGoalPreset(120);
+    $('btn-dash').classList.remove('hidden');
+    $('btn-fs').classList.remove('hidden');
+    $('btn-end-game').classList.add('hidden');
+    showV('v-lobby');
+    attach(code);
+  }
+  if (isLocal) { localRooms[code] = { room: room, players: {}, answers: [] }; broadcastLocal(); done(); }
+  else {
+    db.collection('rooms').doc(docId(code)).set(room).then(done).catch(function(e) {
+      isLocal = true; localRooms[code] = { room: room, players: {}, answers: [] }; broadcastLocal();
+      toast('雲端無法寫入，已自動切換單機備援模式'); done();
+    });
+  }
+}
+function startGame() {
+  unlockAudio();
+  if (role !== 'teacher' || !code) return;
+  var sc = $('in-scope').value;
+  feedItems = [];
+  $('t-feed').innerHTML = '<div class="text-center text-slate-400 text-xs font-bold py-6">等待太空工程師交付零件…</div>';
+  var upd = {
+    status: 'playing', activityScope: sc, targetEnergy: goalSel,
+    currentEnergy: 0, totalSolved: 0, totalBreakthroughs: 0, startedAt: Date.now()
+  };
+  sfxOk();
+  if (isLocal) {
+    for (var k in upd) localRooms[code].room[k] = upd[k];
+    broadcastLocal(); applyLocalSnapshot(); enterTeacherBattle();
+  } else {
+    db.collection('rooms').doc(docId(code)).update(upd).then(enterTeacherBattle).catch(function(e) {
+      showErr('開戰失敗：' + (e.message || e));
+    });
+  }
+}
+function enterTeacherBattle() {
+  showV('v-battle');
+  $('t-battle-wrap').classList.remove('hidden');
+  $('stu-battle-wrap').classList.add('hidden');
+  $('btn-dash').classList.remove('hidden');
+  $('btn-fs').classList.remove('hidden');
+  $('btn-end-game').classList.remove('hidden');
+  $('rocket-ship').classList.remove('rocket-launch');
+  $('rocket-flame').classList.add('hidden');
+  updBaseUI(); renderTeacherStats();
+}
+function askEndGame() { if (role === 'teacher') $('confirm-m').classList.remove('hidden'); }
+function confirmEndGame() {
+  closeModal('confirm-m');
+  if (botT) { clearInterval(botT); botT = null; botAuto = false; }
+  if (isLocal) {
+    localRooms[code].room.status = 'finished'; broadcastLocal(); applyLocalSnapshot();
+  } else if (db) {
+    db.collection('rooms').doc(docId(code)).update({ status: 'finished' }).catch(function(e) {
+      showErr('結算失敗：' + (e.message || e));
+    });
+  }
+}
+
+// 模擬學生（方便老師課前實測大螢幕動畫、突破廣播與弱點雷達）
+function addBots() {
+  if (role !== 'teacher' || !code) return;
+  var used = {}, ks = Object.keys(players);
+  for (var i = 0; i < ks.length; i++) used[String(players[ks[i]].seatNo)] = true;
+  var avail = [];
+  for (var n = 1; n <= 32; n++) if (!used[String(n)]) avail.push(n);
+  avail = shuf(avail);
+  var names = ['陳小美','林小華','張阿哲','王小婷','李小宇','黃小琪','吳小傑','蔡小萱','楊小霖','許小晴','鄭小安','謝小恩'];
+  var added = 0;
+  for (var k = 0; k < 5 && avail.length > 0; k++) {
+    var sn = avail.shift(), id = 'bot_' + Date.now() + '_' + sn;
+    var pObj = {
+      id: id, seatNo: sn, name: '🤖' + names[sn % names.length], isBot: true,
+      energy: 0, correct: 0, wrong: 0, answeredCount: 0,
+      breakthroughs: 0, retryWins: 0, scaffoldDone: 0, typeStats: {}, updatedAt: Date.now()
+    };
+    if (isLocal) localRooms[code].players[id] = pObj;
+    else if (db) db.collection('rooms').doc(docId(code)).collection('players').doc(id).set(pObj).catch(function() {});
+    added++;
+  }
+  if (isLocal) { broadcastLocal(); applyLocalSnapshot(); }
+  toast('已加入 ' + added + ' 位模擬太空工程師！');
+}
+function clearBots() {
+  if (role !== 'teacher' || !code) return;
+  var ks = Object.keys(players), c = 0;
+  for (var i = 0; i < ks.length; i++) {
+    if (players[ks[i]].isBot) {
+      if (isLocal) delete localRooms[code].players[ks[i]];
+      else if (db) db.collection('rooms').doc(docId(code)).collection('players').doc(ks[i]).delete().catch(function() {});
+      c++;
+    }
+  }
+  if (isLocal) { broadcastLocal(); applyLocalSnapshot(); }
+  toast('已清除 ' + c + ' 位模擬學生');
+}
+function toggleBotAuto() {
+  if (role !== 'teacher') return;
+  botAuto = !botAuto;
+  $('btn-bot-auto').textContent = botAuto ? '⏸️ 停止模擬' : '▶️ 自動建造';
+  if (botT) { clearInterval(botT); botT = null; }
+  if (botAuto) {
+    botT = setInterval(function() {
+      if (role !== 'teacher' || !room || room.status !== 'playing') return;
+      var bs = [], ks = Object.keys(players);
+      for (var i = 0; i < ks.length; i++) if (players[ks[i]].isBot) bs.push(players[ks[i]]);
+      if (!bs.length) return;
+      var b = pick(bs);
+      var tid = pick(allowedTypeIds(room.activityScope || 'all'));
+      var q = genQuestion(tid, '');
+      var ok = Math.random() < 0.72;
+      var isBt = ok && Math.random() < 0.25;
+      var addE = ok ? (isBt ? q.stars * 3 : q.stars) : 0;
+      var evKind = ok ? (isBt ? 'breakthrough' : 'normal') : 'wrong';
+      txRecordAttempt(b, q, ok ? String(q.answer) : '錯誤範例', ok, isBt, isBt, false, addE, evKind);
+    }, 1500);
+  }
+}
+
+// =========================================================================
+// 八、星際基地 6 階段演化視覺與突破黃金廣播
+// =========================================================================
+function updBaseUI() {
+  var tar = (room && room.targetEnergy) ? room.targetEnergy : goalSel;
+  var cur = (room && typeof room.currentEnergy === 'number') ? room.currentEnergy : 0;
+  var pct = tar > 0 ? Math.min(100, Math.round(cur / tar * 100)) : 0;
+
+  if ($('e-cur')) $('e-cur').textContent = fmt(cur);
+  if ($('e-tar')) $('e-tar').textContent = fmt(tar);
+  if ($('e-pct')) $('e-pct').textContent = pct + '%';
+  if ($('e-fill')) $('e-fill').style.width = pct + '%';
+  if ($('stu-base-cur')) $('stu-base-cur').textContent = fmt(cur);
+  if ($('stu-base-tar')) $('stu-base-tar').textContent = fmt(tar);
+  if ($('stu-base-fill')) $('stu-base-fill').style.width = pct + '%';
+
+  var stage = 1, sName = '能量核心啟動中';
+  if (pct >= 100) { stage = 6; sName = '🚀 點火升空！任務達成！'; }
+  else if (pct >= 72) { stage = 5; sName = '探索火箭組裝完畢'; }
+  else if (pct >= 52) { stage = 4; sName = '通訊雷達架設完成'; }
+  else if (pct >= 34) { stage = 3; sName = '太陽能雙翼展開中'; }
+  else if (pct >= 16) { stage = 2; sName = '生態圓頂艙建成'; }
+
+  if ($('stage-badge')) $('stage-badge').textContent = '階段 ' + stage + '/6';
+  if ($('stage-name')) $('stage-name').textContent = sName;
+
+  // 控制 SVG 基地零件逐步亮起
+  var g2 = $('b-stage-2'), g3 = $('b-stage-3'), g4 = $('b-stage-4'), g5 = $('b-stage-5');
+  if (g2) g2.setAttribute('opacity', pct >= 16 ? '1' : '0.16');
+  if (g3) g3.setAttribute('opacity', pct >= 34 ? '1' : '0.12');
+  if (g4) g4.setAttribute('opacity', pct >= 52 ? '1' : '0.12');
+  if (g5) g5.setAttribute('opacity', pct >= 72 ? '1' : '0.14');
+
+  // 核心塔能量柱高度
+  var cb = $('core-bar-svg'), cg = $('core-glow-svg');
+  if (cb) {
+    var bh = Math.max(8, Math.round(64 * (pct / 100)));
+    cb.setAttribute('y', String(304 - bh));
+    cb.setAttribute('height', String(bh));
+    cb.setAttribute('fill', pct >= 80 ? '#FDE047' : (pct >= 40 ? '#4ADE80' : '#38BDF8'));
+  }
+  if (cg) cg.setAttribute('opacity', String(0.35 + (pct / 100) * 0.6));
+
+  if (pct >= 100) {
+    if ($('rocket-flame')) $('rocket-flame').classList.remove('hidden');
+  }
+}
+
+function drawMiniCrew() {
+  var g = $('mini-crew'); if (!g) return;
+  var ks = Object.keys(players).slice(0, 14), h = '';
+  for (var i = 0; i < ks.length; i++) {
+    var x = 145 + i * 44, y = 398;
+    h += '<g transform="translate(' + x + ',' + y + ')">';
+    h += '<rect x="-5" y="-12" width="10" height="12" rx="3" fill="#F8FAFC" stroke="#0F172A" stroke-width="1"/>';
+    h += '<circle cx="0" cy="-16" r="5" fill="#38BDF8" stroke="#F8FAFC" stroke-width="1.5"/>';
+    h += '</g>';
+  }
+  g.innerHTML = h;
+}
+
+function showFloatingPart(disp, amount, isBurst) {
+  var layer = $('part-fx-layer'); if (!layer) return;
+  var d = document.createElement('div');
+  d.className = 'float-part';
+  d.style.left = (32 + Math.floor(Math.random() * 36)) + '%';
+  d.innerHTML = isBurst
+    ? '<div class="bg-gradient-to-r from-amber-400 to-orange-500 text-slate-950 font-black px-4 py-1.5 rounded-full border-2 border-white shadow-xl text-base sm:text-xl">🔥 ' + esc(disp) + ' +' + amount + ' 爆擊！</div>'
+    : '<div class="bg-cyan-500/95 text-slate-950 font-black px-3 py-1 rounded-full border border-white shadow-lg text-sm">⚡ ' + esc(disp) + ' +' + amount + '</div>';
+  layer.appendChild(d);
+  setTimeout(function() { if (d && d.parentNode) d.parentNode.removeChild(d); }, 1550);
+}
+
+function triggerBurstBanner(disp, typeName, amount) {
+  if (role !== 'teacher') return;
+  sfxBreakthrough();
+  var b = $('burst-banner');
+  $('burst-banner-txt').textContent = '🔥 ' + disp + ' 征服【' + typeName.replace(/^.*｜/, '') + '】，觸發 3 倍大爆擊 (+ ' + amount + ' 能量)！';
+  b.classList.remove('hidden');
+  if (burstT) clearTimeout(burstT);
+  burstT = setTimeout(function() { b.classList.add('hidden'); }, 4000);
+}
+
+function pushFeed(ev) {
+  if (role !== 'teacher' || !ev) return;
+  if (ev.kind === 'wrong') return; // 保護隱私：大螢幕不廣播誰答錯！
+  var shortT = (ev.typeName || '').replace(/^.*｜/, '');
+  var cls = ev.kind === 'breakthrough'
+    ? 'bg-gradient-to-r from-amber-100 to-yellow-100 border-l-4 border-amber-500 text-amber-950 font-black'
+    : (ev.kind === 'scaffold' ? 'bg-emerald-50 border-l-4 border-emerald-500 text-emerald-900 font-bold' : 'bg-sky-50 border-l-4 border-sky-400 text-slate-800 font-bold');
+  var icon = ev.kind === 'breakthrough' ? '🔥 ' : (ev.kind === 'scaffold' ? '🪜 ' : '⚡ ');
+  var txt = ev.kind === 'breakthrough'
+    ? (ev.displayName + ' 征服【' + shortT + '】大爆擊 +' + ev.amount + '！')
+    : (ev.kind === 'scaffold'
+      ? (ev.displayName + ' 完成步驟填空，獲得鼓勵能量 +' + ev.amount)
+      : (ev.displayName + ' 交付【' + shortT + '】零件 +' + ev.amount));
+  feedItems.unshift({ cls: cls, text: icon + txt });
+  if (feedItems.length > 18) feedItems.pop();
+  var el = $('t-feed'); if (!el) return;
+  var h = '';
+  for (var i = 0; i < feedItems.length; i++) {
+    h += '<div class="px-2.5 py-2 rounded-xl text-xs ' + feedItems[i].cls + '">' + esc(feedItems[i].text) + '</div>';
+  }
+  el.innerHTML = h;
+}
+
+// =========================================================================
+// 九、學生端：加入、自選星等接單、4 階段精熟迴圈、專屬鍵盤
+// =========================================================================
+function showJoin() {
+  unlockAudio(); role = 'student';
+  $('btn-fs').classList.add('hidden');
+  $('btn-dash').classList.add('hidden');
+  $('btn-end-game').classList.add('hidden');
+  try {
+    var last = localStorage.getItem('space_math_last_stu');
+    if (last) {
+      var o = JSON.parse(last);
+      if (!$('in-room').value && o.code) $('in-room').value = o.code;
+      if (!$('in-seat').value && o.seatNo) $('in-seat').value = o.seatNo;
+      if (!$('in-name').value && o.name) $('in-name').value = o.name;
+    }
+  } catch (e) {}
+  showV('v-join');
+}
+
+function stuJoin() {
+  unlockAudio(); initFB();
+  var c = $('in-room').value.toUpperCase().replace(/[^A-Z0-9]/g, '');
+  var snStr = $('in-seat').value.replace(/[^0-9]/g, ''), sn = parseInt(snStr, 10);
+  var n = $('in-name').value.replace(/^\s+|\s+$/g, '');
+  $('join-msg').textContent = '';
+  if (c.length < 4) { $('join-msg').textContent = '請輸入正確的 4 碼房號'; return; }
+  if (!snStr || isNaN(sn) || sn < 1 || sn > 99) { $('join-msg').textContent = '請輸入 1～99 的座號'; return; }
+  if (!n) { $('join-msg').textContent = '請輸入你的姓名'; return; }
+  try { localStorage.setItem('space_math_last_stu', JSON.stringify({ code: c, seatNo: sn, name: n })); } catch (e) {}
+  $('btn-join').disabled = true;
+
+  function finish(rdData, sameSeatList) {
+    var existing = null, clash = false;
+    for (var i = 0; i < sameSeatList.length; i++) {
+      var o = sameSeatList[i];
+      if (String(o.seatNo) === String(sn)) {
+        if (o.name === n) existing = o; else clash = true;
+      }
+    }
+    if (clash && !existing) {
+      $('join-msg').textContent = '座號 ' + sn + ' 號已經有人報到了，請檢查座號與姓名！';
+      $('btn-join').disabled = false; return null;
+    }
+    code = c; mySeatNo = sn; myName = n; room = rdData; prevStatus = '';
+    if (existing) {
+      myId = existing.id;
+      myEnergy = existing.energy || 0; myOk = existing.correct || 0; myNo = existing.wrong || 0;
+      myCnt = existing.answeredCount || 0; myBt = existing.breakthroughs || 0;
+      myRetryWins = existing.retryWins || 0; myScaffoldDone = existing.scaffoldDone || 0;
+      myTypeStats = existing.typeStats || {};
+      mastery = existing.mastery || {};
+      toast('歡迎回來！已接續你的建造能量與錯題突破進度！');
+      $('btn-join').disabled = false;
+      enterStuBattle(); attach(code);
+      return { rejoin: true };
+    }
+    myId = 's_' + sn + '_' + Date.now();
+    myEnergy = 0; myOk = 0; myNo = 0; myCnt = 0; myBt = 0; myRetryWins = 0; myScaffoldDone = 0;
+    myTypeStats = {}; mastery = {};
+    return {
+      rejoin: false,
+      obj: {
+        id: myId, seatNo: mySeatNo, name: myName, isBot: false,
+        energy: 0, correct: 0, wrong: 0, answeredCount: 0,
+        breakthroughs: 0, retryWins: 0, scaffoldDone: 0,
+        typeStats: {}, mastery: {}, updatedAt: Date.now()
+      }
+    };
+  }
+
+  if (isLocal) {
+    if (!localRooms[c]) {
+      try { var st = localStorage.getItem('space_math_room_' + c); if (st) localRooms[c] = JSON.parse(st); } catch (e) {}
+    }
+    if (!localRooms[c]) { $('join-msg').textContent = '單機模式下找不到房號 ' + c; $('btn-join').disabled = false; return; }
+    var arr = [], pks = Object.keys(localRooms[c].players);
+    for (var i = 0; i < pks.length; i++) if (String(localRooms[c].players[pks[i]].seatNo) === String(sn)) arr.push(localRooms[c].players[pks[i]]);
+    var res = finish(localRooms[c].room, arr);
+    if (res && !res.rejoin) {
+      localRooms[c].players[myId] = res.obj; broadcastLocal();
+      $('btn-join').disabled = false; enterStuBattle(); attach(code);
+    }
+    return;
+  }
+
+  var rr = db.collection('rooms').doc(docId(c));
+  rr.get().then(function(rd) {
+    if (!rd.exists) { $('join-msg').textContent = '找不到房號 ' + c + '（請確認老師已開房）'; $('btn-join').disabled = false; return; }
+    return rr.collection('players').where('seatNo', '==', sn).get().then(function(sp) {
+      var list = []; sp.forEach(function(d) { var o = d.data(); o.id = d.id; list.push(o); });
+      var res = finish(rd.data(), list);
+      if (res && !res.rejoin) {
+        return rr.collection('players').doc(myId).set(res.obj).then(function() {
+          $('btn-join').disabled = false; enterStuBattle(); attach(code);
+        });
+      }
+    });
+  }).catch(function(e) { $('btn-join').disabled = false; showErr('加入失敗：' + (e.message || e)); });
+}
+
+function enterStuBattle() {
+  showV('v-battle');
+  $('t-battle-wrap').classList.add('hidden');
+  $('stu-battle-wrap').classList.remove('hidden');
+  $('stu-name-lbl').textContent = mySeatNo + '號 ' + myName;
+  updStuHud(); updBaseUI();
+  if (room && room.status === 'playing') {
+    $('stu-wait-box').classList.add('hidden');
+    showOrdersPanel();
+  } else if (room && room.status === 'finished') {
+    renderStuVictory();
+  } else {
+    $('stu-wait-box').classList.remove('hidden');
+    $('stu-orders-box').classList.add('hidden');
+    $('stu-quiz-box').classList.add('hidden');
+  }
+}
+
+function updStuHud() {
+  if ($('stu-e')) $('stu-e').textContent = fmt(myEnergy);
+  if ($('stu-bt')) $('stu-bt').textContent = fmt(myBt);
+  if ($('stu-ok')) $('stu-ok').textContent = fmt(myOk);
+}
+
+function allowedTypeIds(scope) {
+  if (!scope || scope === 'all') return ALL_TYPE_IDS.slice();
+  return ALL_TYPE_IDS.filter(function(tid) { return TYPE_META[tid].act === scope; });
+}
+
+function getWeakTypeIds() {
+  var list = [], ks = Object.keys(mastery);
+  for (var i = 0; i < ks.length; i++) {
+    if (mastery[ks[i]] && mastery[ks[i]].status === 'recovering') list.push(ks[i]);
+  }
+  return list;
+}
+
+function buildOrders() {
+  var scope = (room && room.activityScope) ? room.activityScope : 'all';
+  var allowed = allowedTypeIds(scope);
+  var s1 = allowed.filter(function(id) { return TYPE_META[id].stars === 1; });
+  var s2 = allowed.filter(function(id) { return TYPE_META[id].stars === 2; });
+  var s3 = allowed.filter(function(id) { return TYPE_META[id].stars === 3; });
+  // 如果老師只選某個單一活動（星等可能不足三種），就從 allowed 補齊
+  var t1 = s1.length ? pick(s1) : pick(allowed);
+  var t2 = s2.length ? pick(s2) : pick(allowed);
+  var t3 = s3.length ? pick(s3) : pick(allowed);
+  ordersCache = [
+    { stars: 1, typeId: t1, title: '基礎零件組裝', color: 'border-emerald-400 bg-emerald-50 hover:bg-emerald-100', badge: 'bg-emerald-600' },
+    { stars: 2, typeId: t2, title: '標準推進模組', color: 'border-sky-400 bg-sky-50 hover:bg-sky-100', badge: 'bg-sky-600' },
+    { stars: 3, typeId: t3, title: '高階核心燃料', color: 'border-purple-400 bg-purple-50 hover:bg-purple-100', badge: 'bg-purple-600' }
+  ];
+}
+
+function showOrdersPanel() {
+  if (!room || room.status !== 'playing') return;
+  $('stu-wait-box').classList.add('hidden');
+  $('stu-quiz-box').classList.add('hidden');
+  $('stu-orders-box').classList.remove('hidden');
+  $('stu-scope-pill').textContent = scopeLabel(room.activityScope || 'all');
+
+  // 渲染弱點突破懸賞單
+  var weaks = getWeakTypeIds();
+  var ww = $('weak-order-wrap');
+  if (weaks.length > 0) {
+    var wt = weaks[0], ms = mastery[wt];
+    var need = Math.max(1, 2 - (ms.streak || 0));
+    var baseStar = TYPE_META[wt].stars;
+    ww.classList.remove('hidden');
+    ww.innerHTML = '<button onclick="acceptWeakOrder(\'' + wt + '\')" class="g-btn w-full golden-pulse text-left bg-gradient-to-r from-amber-400 via-yellow-300 to-orange-400 border-4 border-white rounded-3xl p-4 sm:p-5 text-slate-950 shadow-2xl">'
+      + '<div class="flex flex-wrap items-center justify-between gap-2 mb-1">'
+      + '<span class="bg-slate-950 text-amber-300 text-xs font-black px-3 py-1 rounded-full">🔥 弱點突破懸賞單（還有 ' + weaks.length + ' 種待征服）</span>'
+      + '<span class="text-sm font-black text-rose-800">成功觸發 ×3 大爆擊（一次 +' + (baseStar * 3) + ' 能量！）</span>'
+      + '</div>'
+      + '<div class="text-lg sm:text-xl font-black mt-1">' + esc(TYPE_META[wt].name) + '</div>'
+      + '<div class="text-xs sm:text-sm font-bold text-slate-800 mt-1">換一組新數字挑戰！再獨立連對 <b>' + need + ' 題</b>就能征服它並登上老師大螢幕廣播！</div>'
+      + '</button>';
+  } else {
+    ww.classList.add('hidden');
+  }
+
+  // 渲染三張自選星等訂單
+  buildOrders();
+  var h = '';
+  for (var i = 0; i < ordersCache.length; i++) {
+    var o = ordersCache[i];
+    var stIcons = o.stars === 1 ? '⭐' : (o.stars === 2 ? '⭐⭐' : '⭐⭐⭐');
+    var actualStars = TYPE_META[o.typeId].stars;
+    var reward = actualStars;
+    h += '<button onclick="acceptOrder(' + i + ')" class="g-btn text-left rounded-2xl border-3 p-4 shadow-md ' + o.color + '">'
+      + '<div class="flex items-center justify-between mb-2">'
+      + '<span class="' + o.badge + ' text-white text-xs font-black px-2.5 py-0.5 rounded-full">' + stIcons + ' ' + o.title + '</span>'
+      + '<span class="text-sm font-black text-amber-700">+' + reward + ' 能量</span>'
+      + '</div>'
+      + '<div class="text-sm sm:text-base font-black text-slate-900 leading-snug">' + esc(TYPE_META[o.typeId].name) + '</div>'
+      + '<div class="text-xs font-bold text-slate-500 mt-2">點擊立即接單 →</div>'
+      + '</button>';
+  }
+  $('orders-grid').innerHTML = h;
+}
+
+function acceptOrder(idx) {
+  unlockAudio();
+  var o = ordersCache[idx];
+  if (!o) return;
+  curOrder = { mode: 'normal', typeId: o.typeId, stars: TYPE_META[o.typeId].stars };
+  startQuestion(curOrder.typeId, '');
+}
+function acceptWeakOrder(typeId) {
+  unlockAudio();
+  curOrder = { mode: 'retry', typeId: typeId, stars: TYPE_META[typeId].stars };
+  var prevExpr = (mastery[typeId] && mastery[typeId].lastExpr) ? mastery[typeId].lastExpr : '';
+  startQuestion(typeId, prevExpr);
+}
+function backToOrders() { showOrdersPanel(); }
+
+function startQuestion(typeId, avoidExpr) {
+  curQ = genQuestion(typeId, avoidExpr);
+  if (!mastery[typeId]) mastery[typeId] = { status: 'new', streak: 0, consecWrong: 0, wrongCount: 0, lastExpr: '' };
+  mastery[typeId].lastExpr = curQ.expr;
+
+  qLocked = false;
+  inputVal = '';
+  scVal1 = ''; scVal2 = ''; scDone1 = false; scStep = 1;
+
+  // 判斷是否需自動啟動階段 3「步驟填空模式」：
+  // 當此題型連續答錯 >= 2 次且有 steps 拆解時自動拉著手算！
+  scaffoldMode = !!(curQ.kind === 'num' && curQ.steps && curQ.steps.length === 2 && mastery[typeId].consecWrong >= 2);
+
+  $('stu-orders-box').classList.add('hidden');
+  $('stu-quiz-box').classList.remove('hidden');
+  $('q-feedback').classList.add('hidden');
+
+  // 標籤與突破進度燈
+  var isRetry = (mastery[typeId].status === 'recovering');
+  var stIcons = curQ.stars === 1 ? '⭐' : (curQ.stars === 2 ? '⭐⭐' : '⭐⭐⭐');
+  $('q-mode-badge').textContent = scaffoldMode ? '🪜 步驟填空模式（陪你一起算）' : (isRetry ? '🔥 弱點重練・3倍爆擊挑戰' : (stIcons + ' 能源訂單'));
+  $('q-mode-badge').className = scaffoldMode
+    ? 'bg-amber-200 text-amber-950 text-xs font-black px-2.5 py-1 rounded-full border border-amber-500'
+    : (isRetry ? 'bg-rose-100 text-rose-800 text-xs font-black px-2.5 py-1 rounded-full border border-rose-400' : 'bg-blue-100 text-blue-800 text-xs font-black px-2.5 py-1 rounded-full');
+  $('q-type-badge').textContent = curQ.typeName.replace(/^.*｜/, '');
+
+  var sBox = $('q-streak-box');
+  if (isRetry) {
+    sBox.classList.remove('hidden');
+    var st = mastery[typeId].streak || 0;
+    $('q-dot-1').className = 'w-3.5 h-3.5 rounded-full inline-block border ' + (st >= 1 ? 'bg-amber-400 border-amber-700' : 'bg-slate-200 border-slate-400');
+    $('q-dot-2').className = 'w-3.5 h-3.5 rounded-full inline-block border ' + (st >= 2 ? 'bg-amber-400 border-amber-700' : 'bg-slate-200 border-slate-400');
+  } else {
+    sBox.classList.add('hidden');
+  }
+
+  $('q-prompt').textContent = curQ.prompt;
+  $('q-expr').textContent = curQ.expr;
+  $('q-expr-sub').classList.add('hidden');
+
+  // 切換作答介面（步驟填空 / 數字鍵盤 / 相同不同 / 動動腦四選一）
+  $('scaffold-area').classList.add('hidden');
+  $('ans-num-box').classList.add('hidden');
+  $('ans-bool-box').classList.add('hidden');
+  $('ans-choice-box').classList.add('hidden');
+  $('keypad-card').classList.add('hidden');
+
+  if (scaffoldMode) {
+    $('scaffold-area').classList.remove('hidden');
+    $('keypad-card').classList.remove('hidden');
+    $('sc-lbl-1').textContent = curQ.steps[0].label;
+    $('sc-expr-1').textContent = curQ.steps[0].expr;
+    $('sc-lbl-2').textContent = curQ.steps[1].label;
+    $('sc-expr-2').textContent = curQ.steps[1].expr;
+    $('sc-val-1').textContent = '?';
+    $('sc-val-2').textContent = '?';
+    $('sc-ok-1').classList.add('hidden');
+    $('sc-ok-2').classList.add('hidden');
+    $('btn-submit-num').textContent = '✓ 檢查第 1 步';
+    focusScaffoldStep(1);
+  } else if (curQ.kind === 'num') {
+    $('ans-num-box').classList.remove('hidden');
+    $('keypad-card').classList.remove('hidden');
+    $('num-display').textContent = '';
+    $('num-unit').textContent = curQ.unit || '';
+    $('btn-submit-num').textContent = '✓ 送出答案';
+  } else if (curQ.kind === 'bool') {
+    $('ans-bool-box').classList.remove('hidden');
+  } else if (curQ.kind === 'choice4') {
+    $('ans-choice-box').classList.remove('hidden');
+    var ch = '';
+    for (var i = 0; i < curQ.options.length; i++) {
+      var op = curQ.options[i];
+      ch += '<button onclick="submitChoice(\'' + esc(op).replace(/'/g, '&#39;') + '\')" class="g-btn bg-white hover:bg-indigo-50 border-3 border-indigo-400 text-indigo-950 rounded-2xl py-4 px-3 math-font text-xl font-black shadow-[0_4px_0_#6366F1]">' + esc(op) + '</button>';
+    }
+    $('ans-choice-box').innerHTML = ch;
+  }
+
+  // 若草稿紙開著，清空前一題筆跡
+  if (!$('pad-drawer').classList.contains('hidden')) {
+    clearPad();
+    resizePad();
+  }
+}
+
+function focusScaffoldStep(step) {
+  if (qLocked || !scaffoldMode) return;
+  if (step === 2 && !scDone1) { toast('先完成第 1 步，就能進入第 2 步喔！'); return; }
+  scStep = step;
+  var s1 = $('sc-step-1'), s2 = $('sc-step-2');
+  if (step === 1) {
+    s1.className = 'p-3 rounded-xl border-2 border-blue-500 bg-white flex flex-wrap items-center justify-between gap-2 cursor-pointer ring-2 ring-blue-300';
+    s2.className = 'p-3 rounded-xl border-2 border-slate-300 bg-slate-100 flex flex-wrap items-center justify-between gap-2 opacity-60 cursor-pointer';
+    $('btn-submit-num').textContent = '✓ 檢查第 1 步';
+  } else {
+    s1.className = 'p-3 rounded-xl border-2 border-emerald-500 bg-emerald-50 flex flex-wrap items-center justify-between gap-2 cursor-pointer';
+    s2.className = 'p-3 rounded-xl border-2 border-blue-500 bg-white flex flex-wrap items-center justify-between gap-2 cursor-pointer ring-2 ring-blue-300';
+    $('btn-submit-num').textContent = '✓ 檢查第 2 步完成！';
+  }
+}
+
+// 數字鍵盤操作
+function updActiveDisplay() {
+  if (scaffoldMode) {
+    var el = scStep === 1 ? $('sc-val-1') : $('sc-val-2');
+    var v = scStep === 1 ? scVal1 : scVal2;
+    el.textContent = v === '' ? '?' : v;
+  } else {
+    $('num-display').textContent = inputVal;
+  }
+}
+function padKey(d) {
+  if (qLocked) return;
+  unlockAudio();
+  if (scaffoldMode) {
+    var v = scStep === 1 ? scVal1 : scVal2;
+    if (v.length >= 5) return;
+    v = (v === '0') ? d : (v + d);
+    if (scStep === 1) scVal1 = v; else scVal2 = v;
+  } else {
+    if (inputVal.length >= 5) return;
+    inputVal = (inputVal === '0') ? d : (inputVal + d);
+  }
+  updActiveDisplay();
+}
+function padBack() {
+  if (qLocked) return;
+  if (scaffoldMode) {
+    if (scStep === 1) scVal1 = scVal1.slice(0, -1); else scVal2 = scVal2.slice(0, -1);
+  } else {
+    inputVal = inputVal.slice(0, -1);
+  }
+  updActiveDisplay();
+}
+function padClear() {
+  if (qLocked) return;
+  if (scaffoldMode) {
+    if (scStep === 1) scVal1 = ''; else scVal2 = '';
+  } else {
+    inputVal = '';
+  }
+  updActiveDisplay();
+}
+
+// 支援電腦實體鍵盤直接打數字按 Enter
+document.addEventListener('keydown', function(e) {
+  if (role !== 'student' || !curQ || $('stu-quiz-box').classList.contains('hidden')) return;
+  if (curQ.kind !== 'num' || qLocked) return;
+  if (e.key >= '0' && e.key <= '9') { padKey(e.key); }
+  else if (e.key === 'Backspace') { e.preventDefault(); padBack(); }
+  else if (e.key === 'Enter') { e.preventDefault(); submitNum(); }
+});
+
+function submitNum() {
+  if (qLocked || !curQ) return;
+  if (scaffoldMode) { submitScaffoldStep(); return; }
+  if (inputVal === '') { toast('請先用數字鍵盤輸入答案喔！'); return; }
+  var ansNum = parseInt(inputVal, 10);
+  var ok = (ansNum === curQ.answer);
+  handleAttemptResult(ok, String(ansNum), false);
+}
+
+function submitScaffoldStep() {
+  var target = curQ.steps[scStep - 1].answer;
+  var typedStr = (scStep === 1 ? scVal1 : scVal2);
+  if (typedStr === '') { toast('請先算出這一步的答案喔！'); return; }
+  var typed = parseInt(typedStr, 10);
+  if (typed === target) {
+    sfxOk();
+    if (scStep === 1) {
+      scDone1 = true;
+      $('sc-ok-1').classList.remove('hidden');
+      toast('第 1 步答對囉！接著算第 2 步！');
+      focusScaffoldStep(2);
+    } else {
+      // 步驟填空兩步全完成！給鼓勵燃料 +1，重置 consecWrong，保持 recovering 讓學生接著獨立算一題
+      $('sc-ok-2').classList.remove('hidden');
+      qLocked = true;
+      myScaffoldDone++;
+      myRetryWins++;
+      var tid = curQ.typeId;
+      mastery[tid].consecWrong = 0; // 解除卡關，下一題回到獨立換數字挑戰
+      mastery[tid].status = 'recovering';
+      myEnergy += 1;
+      updStuHud();
+
+      var fb = $('q-feedback');
+      fb.className = 'rounded-2xl p-4 bg-emerald-50 border-3 border-emerald-500 text-emerald-950 font-bold text-sm sm:text-base burst-anim';
+      fb.innerHTML = '<div class="text-lg font-black text-emerald-800 mb-1">🪜 步驟填空大成功！獲得鼓勵能量 +1</div>'
+        + '<div>' + esc(curQ.explain) + '</div>'
+        + '<div class="text-xs text-emerald-700 mt-1">接下來換一組新數字，自己獨立試一次吧！</div>'
+        + '<div class="flex flex-wrap gap-2 mt-3">'
+        + '<button onclick="acceptWeakOrder(\'' + tid + '\')" class="g-btn bg-amber-500 text-slate-950 font-black px-4 py-2.5 rounded-xl text-sm shadow">🔥 立刻換數字獨立挑戰</button>'
+        + '<button onclick="backToOrders()" class="g-btn bg-slate-200 text-slate-800 font-black px-3 py-2.5 rounded-xl text-sm">回訂單大廳</button>'
+        + '</div>';
+      fb.classList.remove('hidden');
+
+      var meObj = { id: myId, seatNo: mySeatNo, name: myName };
+      txRecordAttempt(meObj, curQ, String(curQ.answer), true, true, false, true, 1, 'scaffold');
+    }
+  } else {
+    sfxGentleNo();
+    toast('這一步再算一次看看喔！💡 ' + (scStep === 1 ? curQ.hintRule : '記得用第 1 步算出的數字代進去算！'));
+    if (scStep === 1) scVal1 = ''; else scVal2 = '';
+    updActiveDisplay();
+  }
+}
+
+function submitBool(val) {
+  if (qLocked || !curQ) return;
+  unlockAudio();
+  var ok = (val === curQ.answer);
+  var txt = val === 'same' ? '相同' : '不同';
+  handleAttemptResult(ok, txt, false);
+}
+
+function submitChoice(val) {
+  if (qLocked || !curQ) return;
+  unlockAudio();
+  var ok = (val === curQ.answer);
+  handleAttemptResult(ok, val, false);
+}
+
+// 處理獨立作答結果（完整實現 4 階段防卡死精熟迴圈＋3 倍突破大爆擊！）
+function handleAttemptResult(ok, chosenTxt, usedScaffold) {
+  qLocked = true;
+  var tid = curQ.typeId;
+  var ms = mastery[tid] || { status: 'new', streak: 0, consecWrong: 0, wrongCount: 0 };
+  var wasRecovering = (ms.status === 'recovering');
+  var isBreakthrough = false;
+  var gainEnergy = 0;
+
+  myCnt++;
+  if (!myTypeStats[tid]) myTypeStats[tid] = { ok: 0, wr: 0 };
+
+  if (ok) {
+    myOk++;
+    myTypeStats[tid].ok++;
+    ms.consecWrong = 0;
+
+    if (wasRecovering) {
+      ms.streak = (ms.streak || 0) + 1;
+      myRetryWins++;
+      if (ms.streak >= 2) {
+        // 🔥 連續獨立算對 2 題（不同數字）！觸發弱點突破 3 倍大爆擊！
+        isBreakthrough = true;
+        ms.status = 'mastered';
+        ms.streak = 0;
+        myBt++;
+        gainEnergy = curQ.stars * 3;
+        sfxBreakthrough();
+      } else {
+        gainEnergy = curQ.stars;
+        sfxOk();
+      }
+    } else {
+      gainEnergy = curQ.stars;
+      sfxOk();
+    }
+    myEnergy += gainEnergy;
+  } else {
+    myNo++;
+    myTypeStats[tid].wr++;
+    ms.status = 'recovering';
+    ms.streak = 0;
+    ms.consecWrong = (ms.consecWrong || 0) + 1;
+    ms.wrongCount = (ms.wrongCount || 0) + 1;
+    sfxGentleNo();
+  }
+  mastery[tid] = ms;
+  updStuHud();
+
+  // 更新突破進度點視覺
+  if (wasRecovering) {
+    $('q-dot-1').className = 'w-3.5 h-3.5 rounded-full inline-block border ' + ((isBreakthrough || ms.streak >= 1) ? 'bg-amber-400 border-amber-700' : 'bg-slate-200 border-slate-400');
+    $('q-dot-2').className = 'w-3.5 h-3.5 rounded-full inline-block border ' + (isBreakthrough ? 'bg-amber-400 border-amber-700' : 'bg-slate-200 border-slate-400');
+  }
+
+  // 渲染視覺化回饋卡
+  var fb = $('q-feedback');
+  fb.classList.remove('hidden');
+  var corrDisp = curQ.kind === 'bool' ? (curQ.answer === 'same' ? '✓ 相同' : '× 不同') : (curQ.answer + (curQ.unit || ''));
+
+  // 逐次減項分解示意
+  var stepVisual = '';
+  if (curQ.steps && curQ.steps.length === 2) {
+    stepVisual = '<div class="mt-2 bg-white/85 rounded-xl p-2.5 border border-slate-300 math-font text-sm sm:text-base font-black text-slate-800 space-y-0.5">'
+      + '<div>' + esc(curQ.expr) + '</div>'
+      + '<div class="text-blue-700">① ' + esc(curQ.steps[0].expr) + ' = <b>' + curQ.steps[0].answer + '</b></div>'
+      + '<div class="text-emerald-700">② ' + esc(curQ.steps[1].expr) + ' = <b>' + curQ.steps[1].answer + '</b></div>'
+      + '</div>';
+  }
+
+  if (ok) {
+    if (isBreakthrough) {
+      fb.className = 'rounded-2xl p-4 bg-gradient-to-r from-amber-300 via-yellow-200 to-orange-300 border-4 border-amber-600 text-slate-950 font-bold burst-anim golden-pulse';
+      fb.innerHTML = '<div class="text-xl font-black mb-1">🔥 弱點突破 3 倍大爆擊！ +' + gainEnergy + ' 能量！</div>'
+        + '<div>太帥啦！你連續算對 2 題不同數字，成功征服【' + esc(curQ.typeName.replace(/^.*｜/, '')) + '】，老師大螢幕正在為你廣播慶祝！</div>'
+        + stepVisual
+        + '<div class="flex flex-wrap gap-2 mt-3">'
+        + '<button onclick="backToOrders()" class="g-btn bg-slate-950 text-amber-300 font-black px-5 py-2.5 rounded-xl text-sm shadow">🚀 領取獎勵，接新訂單！</button>'
+        + '</div>';
+      startConf(true);
+      setTimeout(stopConf, 2600);
+    } else if (wasRecovering) {
+      fb.className = 'rounded-2xl p-4 bg-emerald-50 border-3 border-emerald-500 text-emerald-950 font-bold burst-anim';
+      fb.innerHTML = '<div class="text-lg font-black text-emerald-800 mb-1">✅ 答對！獲得 +' + gainEnergy + ' 能量（突破進度 1/2）</div>'
+        + '<div>' + esc(curQ.explain) + '</div>'
+        + '<div class="text-xs font-black text-amber-700 mt-1">再獨立算對 1 題不同數字的同題型，就能觸發 🔥 3 倍大爆擊！</div>'
+        + '<div class="flex flex-wrap gap-2 mt-3">'
+        + '<button onclick="acceptWeakOrder(\'' + tid + '\')" class="g-btn bg-amber-500 text-slate-950 font-black px-4 py-2.5 rounded-xl text-sm shadow">🔥 立刻挑戰最後 1 題！</button>'
+        + '<button onclick="backToOrders()" class="g-btn bg-slate-200 text-slate-800 font-black px-3 py-2.5 rounded-xl text-sm">回訂單大廳</button>'
+        + '</div>';
+    } else {
+      fb.className = 'rounded-2xl p-4 bg-emerald-50 border-3 border-emerald-500 text-emerald-950 font-bold';
+      fb.innerHTML = '<div class="text-lg font-black text-emerald-800 mb-1">✅ 完美交付！幫基地增加 +' + gainEnergy + ' 能量</div>'
+        + '<div>' + esc(curQ.explain) + '</div>'
+        + '<div class="flex flex-wrap gap-2 mt-3">'
+        + '<button onclick="acceptOrderSameType()" class="g-btn bg-emerald-600 text-white font-black px-4 py-2.5 rounded-xl text-sm shadow">再來一題同星等 ➡️</button>'
+        + '<button onclick="backToOrders()" class="g-btn bg-slate-200 text-slate-800 font-black px-4 py-2.5 rounded-xl text-sm">選其他訂單</button>'
+        + '</div>';
+    }
+  } else {
+    var willScaffold = (ms.consecWrong >= 2 && curQ.kind === 'num' && curQ.steps);
+    fb.className = 'rounded-2xl p-4 bg-rose-50 border-3 border-rose-400 text-rose-950 font-bold';
+    fb.innerHTML = '<div class="text-lg font-black text-rose-800 mb-1">💡 沒關係，差一點點！正確答案是：' + esc(corrDisp) + '</div>'
+      + '<div class="text-sm font-black text-indigo-900 bg-indigo-50 px-3 py-1.5 rounded-lg border border-indigo-200 my-1.5">小提醒：' + esc(curQ.hintRule) + '</div>'
+      + stepVisual
+      + '<div class="text-xs text-rose-800 mt-1.5">' + (willScaffold ? '下一題會打開「🪜 步驟填空模式」陪你一步一步算，完全不用怕！' : '已經把這題型加入懸賞單！等等換一組數字再算對就能觸發 3 倍大爆擊！') + '</div>'
+      + '<div class="flex flex-wrap gap-2 mt-3">'
+      + '<button onclick="acceptWeakOrder(\'' + tid + '\')" class="g-btn bg-rose-600 text-white font-black px-4 py-2.5 rounded-xl text-sm shadow">' + (willScaffold ? '🪜 開啟步驟填空練習' : '🔁 換數字立刻再挑戰') + '</button>'
+      + '<button onclick="backToOrders()" class="g-btn bg-slate-200 text-slate-800 font-black px-3 py-2.5 rounded-xl text-sm">先換別張訂單</button>'
+      + '</div>';
+  }
+
+  var meObj = { id: myId, seatNo: mySeatNo, name: myName };
+  var evKind = ok ? (isBreakthrough ? 'breakthrough' : 'normal') : 'wrong';
+  txRecordAttempt(meObj, curQ, chosenTxt, ok, wasRecovering, isBreakthrough, usedScaffold, gainEnergy, evKind);
+}
+
+function acceptOrderSameType() {
+  if (!curOrder) { backToOrders(); return; }
+  var scope = (room && room.activityScope) ? room.activityScope : 'all';
+  var allowed = allowedTypeIds(scope);
+  var sameStar = allowed.filter(function(tid) { return TYPE_META[tid].stars === curOrder.stars; });
+  var nextTid = sameStar.length ? pick(sameStar) : pick(allowed);
+  curOrder = { mode: 'normal', typeId: nextTid, stars: TYPE_META[nextTid].stars };
+  startQuestion(nextTid, curQ ? curQ.expr : '');
+}
+
+// =========================================================================
+// 十、透明手寫草稿板（支援滑鼠＋觸控、動態調整解析度、貼上本題算式底圖）
+// =========================================================================
+var padCtx = null, padDrawing = false, padStrokes = [], curStroke = null;
+var padCol = '#0F172A', padWidth = 3, padErase = false, padStampedExpr = '';
+
+function togglePad() {
+  var d = $('pad-drawer');
+  var isHidden = d.classList.contains('hidden');
+  d.classList.toggle('hidden', !isHidden);
+  $('btn-toggle-pad').textContent = isHidden ? '📕 收起手寫草稿紙' : '✍️ 打開手寫草稿紙';
+  if (isHidden) {
+    setTimeout(function() { resizePad(); }, 40);
+  }
+}
+function setPen(col, width, erase) {
+  padCol = col; padWidth = width; padErase = !!erase;
+  toast(erase ? '已切換成橡皮擦' : '已切換畫筆顏色');
+}
+function clearPad() {
+  padStrokes = []; padStampedExpr = '';
+  redrawPad();
+}
+function stampExprOnPad() {
+  if (curQ && curQ.expr) {
+    padStampedExpr = curQ.expr;
+    redrawPad();
+    toast('已將算式淡色貼在底層，可用紅筆劃出先算的地方！');
+  }
+}
+function resizePad() {
+  var wrap = $('pad-wrap'), cv = $('pad-cv');
+  if (!wrap || !cv || $('pad-drawer').classList.contains('hidden')) return;
+  var rect = wrap.getBoundingClientRect();
+  if (rect.width < 10 || rect.height < 10) return;
+  var dpr = window.devicePixelRatio || 1;
+  cv.width = Math.round(rect.width * dpr);
+  cv.height = Math.round(rect.height * dpr);
+  padCtx = cv.getContext('2d');
+  padCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  redrawPad();
+}
+function redrawPad() {
+  var wrap = $('pad-wrap'), cv = $('pad-cv');
+  if (!wrap || !cv || !padCtx) return;
+  var rect = wrap.getBoundingClientRect();
+  var w = rect.width, h = rect.height;
+  padCtx.clearRect(0, 0, w, h);
+
+  // 若有貼上本題算式，以淡色繪製在最底層方便畫底線
+  if (padStampedExpr) {
+    padCtx.save();
+    padCtx.font = '900 22px Inter, Noto Sans TC, sans-serif';
+    padCtx.fillStyle = 'rgba(30, 58, 138, 0.30)';
+    padCtx.textAlign = 'center';
+    padCtx.textBaseline = 'top';
+    padCtx.fillText(padStampedExpr, w / 2, 14, w - 20);
+    padCtx.restore();
+  }
+
+  for (var i = 0; i < padStrokes.length; i++) {
+    var st = padStrokes[i];
+    if (!st.pts || st.pts.length < 1) continue;
+    padCtx.save();
+    padCtx.lineCap = 'round';
+    padCtx.lineJoin = 'round';
+    padCtx.lineWidth = st.width;
+    if (st.erase) {
+      padCtx.globalCompositeOperation = 'destination-out';
+      padCtx.strokeStyle = 'rgba(0,0,0,1)';
+    } else {
+      padCtx.globalCompositeOperation = 'source-over';
+      padCtx.strokeStyle = st.col;
+    }
+    padCtx.beginPath();
+    padCtx.moveTo(st.pts[0].nx * w, st.pts[0].ny * h);
+    for (var j = 1; j < st.pts.length; j++) {
+      padCtx.lineTo(st.pts[j].nx * w, st.pts[j].ny * h);
+    }
+    if (st.pts.length === 1) padCtx.lineTo(st.pts[0].nx * w + 0.5, st.pts[0].ny * h);
+    padCtx.stroke();
+    padCtx.restore();
+  }
+}
+function getNormPt(ev) {
+  var wrap = $('pad-wrap'), rect = wrap.getBoundingClientRect();
+  var src = (ev.touches && ev.touches.length) ? ev.touches[0] : ev;
+  return {
+    nx: Math.max(0, Math.min(1, (src.clientX - rect.left) / rect.width)),
+    ny: Math.max(0, Math.min(1, (src.clientY - rect.top) / rect.height))
+  };
+}
+function bindPadEvents() {
+  var cv = $('pad-cv'); if (!cv) return;
+  function startDraw(ev) {
+    ev.preventDefault();
+    if (!padCtx) resizePad();
+    padDrawing = true;
+    curStroke = { col: padCol, width: padWidth, erase: padErase, pts: [getNormPt(ev)] };
+    padStrokes.push(curStroke);
+    redrawPad();
+  }
+  function moveDraw(ev) {
+    if (!padDrawing || !curStroke) return;
+    ev.preventDefault();
+    curStroke.pts.push(getNormPt(ev));
+    redrawPad();
+  }
+  function endDraw() { padDrawing = false; curStroke = null; }
+  cv.addEventListener('mousedown', startDraw);
+  cv.addEventListener('mousemove', moveDraw);
+  window.addEventListener('mouseup', endDraw);
+  cv.addEventListener('touchstart', startDraw, { passive: false });
+  cv.addEventListener('touchmove', moveDraw, { passive: false });
+  window.addEventListener('touchend', endDraw);
+  window.addEventListener('resize', function() { resizePad(); });
+}
+
+// =========================================================================
+// 十一、資料寫入交易 & 即時同步（老師監聽全班，學生只監聽自己與基地總進度）
+// =========================================================================
+function txRecordAttempt(stuObj, q, chosenTxt, ok, isRetry, isBurst, usedScaffold, addEnergy, evKind) {
+  var now = Date.now();
+  var disp = (stuObj.seatNo != null ? (stuObj.seatNo + '號 ') : '') + stuObj.name;
+  var evObj = {
+    playerId: stuObj.id, seatNo: stuObj.seatNo, name: stuObj.name, displayName: disp,
+    kind: evKind, typeId: q.typeId, typeName: q.typeName, amount: addEnergy, ts: now
+  };
+  var ansObj = {
+    playerId: stuObj.id, seatNo: stuObj.seatNo, name: stuObj.name,
+    typeId: q.typeId, typeName: q.typeName, stars: q.stars,
+    expr: q.expr, prompt: q.prompt, chosen: chosenTxt,
+    correctAns: (q.kind === 'bool' ? (q.answer === 'same' ? '相同' : '不同') : String(q.answer)),
+    isCorrect: ok, isRetry: isRetry, isBreakthrough: isBurst, usedScaffold: usedScaffold, ts: now
+  };
+
+  if (isLocal) {
+    var lr = localRooms[code]; if (!lr) return;
+    var r = lr.room;
+    if (r.status !== 'playing') return;
+    r.currentEnergy = (r.currentEnergy || 0) + addEnergy;
+    if (ok && !usedScaffold) r.totalSolved = (r.totalSolved || 0) + 1;
+    if (isBurst) r.totalBreakthroughs = (r.totalBreakthroughs || 0) + 1;
+    if (r.currentEnergy >= r.targetEnergy) r.status = 'finished';
+
+    var p = lr.players[stuObj.id];
+    if (p) {
+      if (stuObj.id === myId) {
+        p.energy = myEnergy; p.correct = myOk; p.wrong = myNo; p.answeredCount = myCnt;
+        p.breakthroughs = myBt; p.retryWins = myRetryWins; p.scaffoldDone = myScaffoldDone;
+        p.typeStats = myTypeStats; p.mastery = mastery;
+      } else {
+        // 模擬機器人直接累加
+        p.energy = (p.energy || 0) + addEnergy;
+        p.correct = (p.correct || 0) + (ok && !usedScaffold ? 1 : 0);
+        p.wrong = (p.wrong || 0) + (!ok ? 1 : 0);
+        p.answeredCount = (p.answeredCount || 0) + (!usedScaffold ? 1 : 0);
+        p.breakthroughs = (p.breakthroughs || 0) + (isBurst ? 1 : 0);
+        p.retryWins = (p.retryWins || 0) + (isRetry && ok ? 1 : 0);
+        if (!p.typeStats) p.typeStats = {};
+        if (!p.typeStats[q.typeId]) p.typeStats[q.typeId] = { ok: 0, wr: 0 };
+        if (ok) p.typeStats[q.typeId].ok++; else p.typeStats[q.typeId].wr++;
+      }
+      p.updatedAt = now;
+    }
+    lr.answers.unshift(ansObj);
+    broadcastLocal(evObj);
+    applyLocalSnapshot(evObj);
+    return;
+  }
+
+  var rr = db.collection('rooms').doc(docId(code));
+  var pr = rr.collection('players').doc(stuObj.id);
+  db.runTransaction(function(tx) {
+    return tx.get(rr).then(function(rd) {
+      if (!rd.exists) return;
+      return tx.get(pr).then(function(pd) {
+        var r = rd.data();
+        if (r.status !== 'playing') return;
+        var ne = (r.currentEnergy || 0) + addEnergy;
+        var rUpd = {
+          currentEnergy: ne,
+          totalSolved: (r.totalSolved || 0) + (ok && !usedScaffold ? 1 : 0),
+          totalBreakthroughs: (r.totalBreakthroughs || 0) + (isBurst ? 1 : 0)
+        };
+        if (ne >= (r.targetEnergy || 120)) rUpd.status = 'finished';
+        tx.update(rr, rUpd);
+
+        if (pd.exists) {
+          if (stuObj.id === myId) {
+            tx.update(pr, {
+              energy: myEnergy, correct: myOk, wrong: myNo, answeredCount: myCnt,
+              breakthroughs: myBt, retryWins: myRetryWins, scaffoldDone: myScaffoldDone,
+              typeStats: myTypeStats, mastery: mastery, updatedAt: now
+            });
+          } else {
+            var p = pd.data(), ts = p.typeStats || {};
+            if (!ts[q.typeId]) ts[q.typeId] = { ok: 0, wr: 0 };
+            if (ok) ts[q.typeId].ok++; else ts[q.typeId].wr++;
+            tx.update(pr, {
+              energy: (p.energy || 0) + addEnergy,
+              correct: (p.correct || 0) + (ok && !usedScaffold ? 1 : 0),
+              wrong: (p.wrong || 0) + (!ok ? 1 : 0),
+              answeredCount: (p.answeredCount || 0) + (!usedScaffold ? 1 : 0),
+              breakthroughs: (p.breakthroughs || 0) + (isBurst ? 1 : 0),
+              retryWins: (p.retryWins || 0) + (isRetry && ok ? 1 : 0),
+              typeStats: ts, updatedAt: now
+            });
+          }
+        }
+        tx.set(rr.collection('events').doc(), evObj);
+        tx.set(rr.collection('answers').doc(), ansObj);
+      });
+    });
+  }).catch(function(e) {
+    toast('⚠️ 網路同步稍慢，資料稍後重試');
+  });
+}
+
+function applyLocalSnapshot(evObj) {
+  var lr = localRooms[code]; if (!lr) return;
+  if (role === 'student') {
+    onRoom(lr.room);
+    return;
+  }
+  players = {};
+  var ks = Object.keys(lr.players);
+  for (var i = 0; i < ks.length; i++) players[ks[i]] = lr.players[ks[i]];
+  ansList = lr.answers || [];
+  onRoom(lr.room);
+  renderTeacherStats();
+  if (evObj) {
+    pushFeed(evObj);
+    if (evObj.kind === 'breakthrough') {
+      showFloatingPart(evObj.displayName, evObj.amount, true);
+      triggerBurstBanner(evObj.displayName, evObj.typeName, evObj.amount);
+    } else if (evObj.kind === 'normal' || evObj.kind === 'scaffold') {
+      showFloatingPart(evObj.displayName, evObj.amount, false);
+    }
+  }
+}
+
+function attach(c) {
+  clrSubs();
+  if (isLocal) {
+    applyLocalSnapshot();
+    pollT = setInterval(function() {
+      try { var st = localStorage.getItem('space_math_room_' + c); if (st) { localRooms[c] = JSON.parse(st); applyLocalSnapshot(); } } catch (e) {}
+    }, 1800);
+    return;
+  }
+  var rr = db.collection('rooms').doc(docId(c));
+  unsubs.push(rr.onSnapshot(function(d) {
+    if (!d.exists) return;
+    setBadge('🟢 即時同步中', '#15803D');
+    onRoom(d.data());
+  }, function(e) { showErr('房間同步異常：' + (e.message || e)); }));
+
+  if (role === 'teacher') {
+    unsubs.push(rr.collection('players').onSnapshot(function(sp) {
+      players = {};
+      sp.forEach(function(d) { var o = d.data(); o.id = d.id; players[d.id] = o; });
+      renderTeacherStats();
+    }, function() {}));
+
+    unsubs.push(rr.collection('events').orderBy('ts', 'desc').limit(25).onSnapshot(function(sp) {
+      if (!evInit) { sp.forEach(function(d) { seenEv[d.id] = true; }); evInit = true; return; }
+      sp.docChanges().forEach(function(ch) {
+        if (ch.type === 'added' && !seenEv[ch.doc.id]) {
+          seenEv[ch.doc.id] = true;
+          var ev = ch.doc.data();
+          pushFeed(ev);
+          if (ev.kind === 'breakthrough') {
+            showFloatingPart(ev.displayName, ev.amount, true);
+            triggerBurstBanner(ev.displayName, ev.typeName, ev.amount);
+          } else if (ev.kind === 'normal' || ev.kind === 'scaffold') {
+            showFloatingPart(ev.displayName, ev.amount, false);
+          }
+        }
+      });
+    }, function() {}));
+  }
+
+  pollT = setInterval(function() {
+    if (!document.hidden && code && !isLocal && db) {
+      db.collection('rooms').doc(docId(code)).get().then(function(d) { if (d.exists) onRoom(d.data()); }).catch(function() {});
+    }
+  }, 25000);
+}
+
+function manualSync() {
+  if (!code) { toast('目前尚未進入房間'); return; }
+  if (isLocal) { applyLocalSnapshot(); toast('已重新同步！'); return; }
+  var rr = db.collection('rooms').doc(docId(code));
+  rr.get().then(function(d) { if (d.exists) onRoom(d.data()); }).catch(function() {});
+  if (role === 'teacher') {
+    rr.collection('players').get().then(function(sp) {
+      players = {}; sp.forEach(function(d) { var o = d.data(); o.id = d.id; players[d.id] = o; });
+      renderTeacherStats();
+    }).catch(function() {});
+  }
+  toast('已重新同步最新進度！');
+}
+
+function onRoom(d) {
+  var oldSt = prevStatus;
+  room = d; prevStatus = d.status;
+  updBaseUI();
+
+  if (d.status === 'playing' && role === 'student') {
+    if (oldSt !== 'playing') {
+      $('stu-wait-box').classList.add('hidden');
+      showOrdersPanel();
+    }
+  }
+  if (d.status === 'finished') {
+    if (botT) { clearInterval(botT); botT = null; botAuto = false; }
+    if (role === 'teacher') {
+      if (oldSt !== 'finished') {
+        sfxLaunch();
+        if ($('rocket-flame')) $('rocket-flame').classList.remove('hidden');
+        if ($('rocket-ship')) $('rocket-ship').classList.add('rocket-launch');
+        startConf(true);
+        setTimeout(function() { renderTeacherVictory(); }, 1800);
+      } else if (!$('v-vic').classList.contains('hidden')) {
+        renderTeacherVictory();
+      }
+    } else if (role === 'student') {
+      if (oldSt !== 'finished') {
+        sfxLaunch(); startConf(true);
+      }
+      renderStuVictory();
+    }
+  }
+}
+
+// =========================================================================
+// 十二、教師端即時統計、多元榮譽頒獎台、題型弱點診斷雷達 & CSV
+// =========================================================================
+function getPlArray() {
+  var arr = [], ks = Object.keys(players);
+  for (var i = 0; i < ks.length; i++) arr.push(players[ks[i]]);
+  return arr;
+}
+function renderTeacherStats() {
+  if (role !== 'teacher') return;
+  var arr = getPlArray().sort(function(a, b) { return (parseInt(a.seatNo, 10) || 999) - (parseInt(b.seatNo, 10) || 999); });
+  if ($('l-cnt')) $('l-cnt').textContent = arr.length;
+  var ch = '';
+  for (var i = 0; i < arr.length; i++) {
+    var p = arr[i];
+    ch += '<span class="px-2.5 py-1 rounded-full text-xs font-black ' + (p.isBot ? 'bg-purple-100 text-purple-800 border border-purple-400' : 'bg-cyan-100 text-cyan-900 border border-cyan-400') + '">' + esc(fmtStu(p)) + '</span>';
+  }
+  if ($('l-chips')) $('l-chips').innerHTML = ch || '<span class="text-slate-400 text-xs font-bold">尚無學生報到…</span>';
+  if ($('st-pcnt')) $('st-pcnt').textContent = arr.length;
+  if ($('st-solved')) $('st-solved').textContent = fmt(room ? room.totalSolved : 0);
+  if ($('st-bursts')) $('st-bursts').textContent = fmt(room ? room.totalBreakthroughs : 0);
+  drawMiniCrew();
+}
+
+function awardListHtml(list, labelFn) {
+  if (!list.length) return '<div class="text-xs text-slate-400 font-bold py-2">本場尚無符合紀錄</div>';
+  var h = '', md = ['🥇', '🥈', '🥉'];
+  for (var i = 0; i < Math.min(3, list.length); i++) {
+    var p = list[i];
+    h += '<div class="flex items-center justify-between bg-slate-950/60 rounded-xl px-2.5 py-1.5 border border-white/15">'
+      + '<span class="truncate pr-2">' + md[i] + ' ' + esc(fmtStu(p)) + '</span>'
+      + '<span class="text-amber-300 text-xs shrink-0">' + labelFn(p) + '</span>'
+      + '</div>';
+  }
+  return h;
+}
+
+function renderTeacherVictory() {
+  if (role !== 'teacher') return;
+  $('btn-end-game').classList.add('hidden');
+  $('t-vic-box').classList.remove('hidden');
+  $('s-vic-box').classList.add('hidden');
+  showV('v-vic');
+
+  var arr = getPlArray();
+  // 1. 🔥 逆轉突破王
+  var byBurst = arr.filter(function(p) { return (p.breakthroughs || 0) > 0; }).sort(function(a, b) {
+    return (b.breakthroughs || 0) - (a.breakthroughs || 0) || (b.retryWins || 0) - (a.retryWins || 0);
+  });
+  $('aw-burst').innerHTML = awardListHtml(byBurst, function(p) { return '突破 ' + (p.breakthroughs || 0) + ' 次'; });
+
+  // 2. 💪 永不放棄堅持獎
+  var byPersist = arr.filter(function(p) { return (p.retryWins || 0) > 0; }).sort(function(a, b) {
+    return (b.retryWins || 0) - (a.retryWins || 0) || (b.scaffoldDone || 0) - (a.scaffoldDone || 0);
+  });
+  $('aw-persist').innerHTML = awardListHtml(byPersist, function(p) { return '重練 ' + (p.retryWins || 0) + ' 次'; });
+
+  // 3. 🎯 穩紮穩打神射手（作答 >= 5 題且答對率最高）
+  var byAcc = arr.filter(function(p) { return (p.correct || 0) + (p.wrong || 0) >= 5; }).sort(function(a, b) {
+    var aa = (a.correct || 0) / ((a.correct || 0) + (a.wrong || 0));
+    var bb = (b.correct || 0) / ((b.correct || 0) + (b.wrong || 0));
+    return (bb - aa) || ((b.correct || 0) - (a.correct || 0));
+  });
+  $('aw-acc').innerHTML = awardListHtml(byAcc, function(p) {
+    var rt = Math.round((p.correct || 0) / Math.max(1, (p.correct || 0) + (p.wrong || 0)) * 100);
+    return rt + '%';
+  });
+
+  // 4. 🚀 星際總領航員
+  var byE = arr.filter(function(p) { return (p.energy || 0) > 0; }).sort(function(a, b) {
+    return (b.energy || 0) - (a.energy || 0);
+  });
+  $('aw-energy').innerHTML = awardListHtml(byE, function(p) { return (p.energy || 0) + ' 能量'; });
+}
+
+function renderStuVictory() {
+  if (role !== 'student') return;
+  $('t-vic-box').classList.add('hidden');
+  $('s-vic-box').classList.remove('hidden');
+  showV('v-vic');
+
+  var tot = myOk + myNo;
+  var rt = tot > 0 ? Math.round(myOk / tot * 100) : 0;
+  $('sv-name').textContent = '🧑‍🚀 ' + mySeatNo + '號 ' + myName;
+  $('sv-energy').textContent = fmt(myEnergy);
+  $('sv-bt').textContent = fmt(myBt);
+  $('sv-acc').textContent = rt + '%';
+  $('sv-persist').textContent = fmt(myRetryWins);
+
+  var masteredNames = [], ks = Object.keys(mastery);
+  for (var i = 0; i < ks.length; i++) {
+    if (mastery[ks[i]] && mastery[ks[i]].status === 'mastered' && TYPE_META[ks[i]]) {
+      masteredNames.push('🔥 ' + TYPE_META[ks[i]].name.replace(/^.*｜/, ''));
+    }
+  }
+  $('sv-badges').innerHTML = masteredNames.length
+    ? ('<div class="font-black text-amber-800 mb-1">我成功克服並征服的題型：</div>' + masteredNames.join('、'))
+    : '你已穩穩完成許多訂單！下次如果遇到錯題，記得試試重練觸發 🔥 3 倍大爆擊喔！';
+}
+
+// 老師後台儀表板（題型弱點診斷雷達＋進度＋明細）
+function fetchAnswers(cb) {
+  if (role !== 'teacher' || !code) { cb([]); return; }
+  if (isLocal) { ansList = (localRooms[code] && localRooms[code].answers) ? localRooms[code].answers : []; cb(ansList); return; }
+  db.collection('rooms').doc(docId(code)).collection('answers').orderBy('ts', 'desc').get().then(function(sp) {
+    var a = []; sp.forEach(function(d) { a.push(d.data()); });
+    ansList = a; cb(a);
+  }).catch(function() { cb(ansList); });
+}
+function openDash(tab) {
+  if (role !== 'teacher') return;
+  $('dash-m').classList.remove('hidden');
+  curDashTab = tab || curDashTab || 'radar';
+  $('d-radar').innerHTML = '<div class="text-center py-8 font-bold text-slate-400">資料分析中…</div>';
+  fetchAnswers(function() { swDashTab(curDashTab); });
+}
+function swDashTab(t) {
+  curDashTab = t;
+  var ts = ['radar', 'sum', 'log'];
+  for (var i = 0; i < ts.length; i++) {
+    $('d-' + ts[i]).classList.toggle('hidden', ts[i] !== t);
+    $('tb-' + ts[i]).className = 'g-btn px-3 py-1.5 rounded-lg text-xs font-black ' + (ts[i] === t ? 'bg-indigo-600 text-white' : 'bg-slate-200 text-slate-700');
+  }
+  if (t === 'radar') renderRadarTab();
+  else if (t === 'sum') renderSumTab();
+  else renderLogTab();
+}
+function buildRadarData() {
+  var stats = {}, arr = getPlArray();
+  for (var i = 0; i < ALL_TYPE_IDS.length; i++) {
+    stats[ALL_TYPE_IDS[i]] = { tid: ALL_TYPE_IDS[i], name: TYPE_META[ALL_TYPE_IDS[i]].name, ok: 0, wr: 0, stuck: [] };
+  }
+  for (var j = 0; j < arr.length; j++) {
+    var p = arr[j], ts = p.typeStats || {}, ms = p.mastery || {};
+    var tks = Object.keys(ts);
+    for (var k = 0; k < tks.length; k++) {
+      var tid = tks[k];
+      if (!stats[tid]) continue;
+      stats[tid].ok += (ts[tid].ok || 0);
+      stats[tid].wr += (ts[tid].wr || 0);
+      if ((ts[tid].wr || 0) > 0 && (!ms[tid] || ms[tid].status !== 'mastered')) {
+        stats[tid].stuck.push(p.seatNo + '號');
+      }
+    }
+  }
+  var out = [];
+  for (var m = 0; m < ALL_TYPE_IDS.length; m++) {
+    var o = stats[ALL_TYPE_IDS[m]];
+    var tot = o.ok + o.wr;
+    o.tot = tot;
+    o.errPct = tot > 0 ? Math.round(o.wr / tot * 100) : 0;
+    out.push(o);
+  }
+  out.sort(function(a, b) { return (b.errPct - a.errPct) || (b.wr - a.wr); });
+  return out;
+}
+function renderRadarTab() {
+  var rows = buildRadarData();
+  var h = '<div class="bg-amber-50 border border-amber-300 rounded-2xl p-3 mb-3 text-xs sm:text-sm font-bold text-amber-900">💡 <b>補救教學建議</b>：直接挑選最上方錯誤率最高的 1～2 種題型，下課前花 3 分鐘在黑板用「畫底線標示先算部分」帶全班示範，效果最好！</div>';
+  h += '<div class="space-y-2.5">';
+  for (var i = 0; i < rows.length; i++) {
+    var r = rows[i];
+    var barCol = r.tot === 0 ? 'bg-slate-300' : (r.errPct >= 40 ? 'bg-rose-500' : (r.errPct >= 20 ? 'bg-amber-500' : 'bg-emerald-500'));
+    var badgeCol = r.tot === 0 ? 'text-slate-500' : (r.errPct >= 40 ? 'text-rose-700' : (r.errPct >= 20 ? 'text-amber-700' : 'text-emerald-700'));
+    h += '<div class="bg-slate-50 border-2 border-slate-200 rounded-2xl p-3">'
+      + '<div class="flex flex-wrap items-center justify-between gap-2 mb-1.5">'
+      + '<div class="font-black text-sm text-slate-900">' + esc(r.name) + '</div>'
+      + '<div class="text-xs font-black ' + badgeCol + '">' + (r.tot > 0 ? ('錯誤率 ' + r.errPct + '%（錯 ' + r.wr + ' / 總 ' + r.tot + ' 題）') : '尚無作答紀錄') + '</div>'
+      + '</div>'
+      + '<div class="h-3.5 bg-slate-200 rounded-full overflow-hidden mb-1.5">'
+      + '<div class="' + barCol + ' h-full rounded-full transition-all" style="width:' + (r.tot > 0 ? r.errPct : 0) + '%"></div>'
+      + '</div>'
+      + (r.stuck.length ? ('<div class="text-xs font-bold text-rose-700">📌 目前尚在練習／卡關座號：<b>' + esc(r.stuck.join('、')) + '</b></div>') : '')
+      + '</div>';
+  }
+  h += '</div>';
+  $('d-radar').innerHTML = h;
+}
+function renderSumTab() {
+  var list = getPlArray().sort(function(a, b) { return (parseInt(a.seatNo, 10) || 999) - (parseInt(b.seatNo, 10) || 999); });
+  var h = '<table class="dash-tbl"><thead><tr><th>座號</th><th>姓名</th><th>能量</th><th>獨立對</th><th>答錯</th><th>答對率</th><th>🔥突破數</th><th>💪重練數</th><th>🪜鷹架</th></tr></thead><tbody>';
+  for (var i = 0; i < list.length; i++) {
+    var p = list[i], tot = (p.correct || 0) + (p.wrong || 0), rt = tot > 0 ? Math.round((p.correct || 0) / tot * 100) : 0;
+    h += '<tr><td><b>' + esc(p.seatNo) + '</b></td><td><b>' + esc(p.name) + '</b></td><td class="text-amber-700 font-black">' + (p.energy || 0) + '</td><td class="text-emerald-700 font-black">' + (p.correct || 0) + '</td><td class="text-rose-700 font-black">' + (p.wrong || 0) + '</td><td>' + rt + '%</td><td class="text-orange-600 font-black">' + (p.breakthroughs || 0) + '</td><td>' + (p.retryWins || 0) + '</td><td>' + (p.scaffoldDone || 0) + '</td></tr>';
+  }
+  $('d-sum').innerHTML = list.length ? (h + '</tbody></table>') : '<div class="text-center text-slate-400 font-bold py-6">尚無學生資料</div>';
+}
+function renderLogTab() {
+  var fStu = $('f-stu'), curStu = fStu.value;
+  var list = getPlArray().sort(function(a, b) { return (parseInt(a.seatNo, 10) || 999) - (parseInt(b.seatNo, 10) || 999); });
+  var sOp = '<option value="">全部學生</option>';
+  for (var i = 0; i < list.length; i++) sOp += '<option value="' + esc(list[i].id) + '">' + esc(fmtStu(list[i])) + '</option>';
+  fStu.innerHTML = sOp; fStu.value = curStu;
+
+  var fTp = $('f-type'), curTp = fTp.value;
+  var tOp = '<option value="">全部題型</option>';
+  for (var j = 0; j < ALL_TYPE_IDS.length; j++) tOp += '<option value="' + ALL_TYPE_IDS[j] + '">' + esc(TYPE_META[ALL_TYPE_IDS[j]].name) + '</option>';
+  fTp.innerHTML = tOp; fTp.value = curTp;
+
+  var resF = $('f-res').value, c = 0;
+  var h = '<table class="dash-tbl"><thead><tr><th>時間</th><th>學生</th><th>題型</th><th>算式</th><th>作答</th><th>正解</th><th>標記</th></tr></thead><tbody>';
+  for (var k = 0; k < ansList.length && c < 300; k++) {
+    var a = ansList[k];
+    if (curStu && a.playerId !== curStu) continue;
+    if (curTp && a.typeId !== curTp) continue;
+    if (resF === 'ok' && !a.isCorrect) continue;
+    if (resF === 'no' && a.isCorrect) continue;
+    if (resF === 'bt' && !a.isBreakthrough) continue;
+    var d = new Date(a.ts || Date.now());
+    var ts = ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2) + ':' + ('0' + d.getSeconds()).slice(-2);
+    var tag = a.isBreakthrough ? '🔥突破×3' : (a.usedScaffold ? '🪜鷹架' : (a.isCorrect ? '○對' : '×錯'));
+    var tagCls = a.isBreakthrough ? 'text-amber-600 font-black' : (a.isCorrect ? 'text-emerald-700 font-black' : 'text-rose-700 font-black');
+    h += '<tr><td>' + ts + '</td><td>' + esc((a.seatNo || '') + '號 ' + (a.name || '')) + '</td><td class="text-xs">' + esc((a.typeName || '').replace(/^.*｜/, '')) + '</td><td class="math-font font-bold">' + esc(a.expr) + '</td><td>' + esc(a.chosen) + '</td><td>' + esc(a.correctAns) + '</td><td class="' + tagCls + '">' + tag + '</td></tr>';
+    c++;
+  }
+  $('d-log-t').innerHTML = c ? (h + '</tbody></table>') : '<div class="text-center text-slate-400 font-bold py-6">無符合條件的作答紀錄</div>';
+}
+
+// UTF-8 BOM CSV 下載（Excel 開啟繁體中文不亂碼）
+function csvCell(v) { return '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"'; }
+function dlCSV(fname, rows) {
+  var lines = [];
+  for (var i = 0; i < rows.length; i++) {
+    var cs = []; for (var j = 0; j < rows[i].length; j++) cs.push(csvCell(rows[i][j]));
+    lines.push(cs.join(','));
+  }
+  var blob = new Blob(['\uFEFF' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
+  var url = URL.createObjectURL(blob);
+  var a = document.createElement('a'); a.href = url; a.download = fname;
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  setTimeout(function() { URL.revokeObjectURL(url); }, 1000);
+}
+function dlRadarCSV() {
+  var data = buildRadarData(), rows = [['題型名稱', '總作答數', '答對數', '答錯數', '錯誤率(%)', '目前卡關座號']];
+  for (var i = 0; i < data.length; i++) {
+    rows.push([data[i].name, data[i].tot, data[i].ok, data[i].wr, data[i].errPct, data[i].stuck.join('、')]);
+  }
+  dlCSV('星際基地_題型弱點診斷_' + (code || 'room') + '.csv', rows);
+  toast('已下載題型弱點診斷 CSV');
+}
+function dlStuCSV() {
+  var list = getPlArray().sort(function(a, b) { return (parseInt(a.seatNo, 10) || 999) - (parseInt(b.seatNo, 10) || 999); });
+  var rows = [['座號', '姓名', '總能量', '獨立答對', '答錯次數', '答對率(%)', '突破大爆擊數', '錯題重練完成數', '步驟鷹架完成數']];
+  for (var i = 0; i < list.length; i++) {
+    var p = list[i], tot = (p.correct || 0) + (p.wrong || 0), rt = tot > 0 ? Math.round((p.correct || 0) / tot * 100) : 0;
+    rows.push([p.seatNo, p.name, p.energy || 0, p.correct || 0, p.wrong || 0, rt, p.breakthroughs || 0, p.retryWins || 0, p.scaffoldDone || 0]);
+  }
+  dlCSV('星際基地_全班精熟進度_' + (code || 'room') + '.csv', rows);
+  toast('已下載全班精熟進度 CSV');
+}
+function dlAnsCSV() {
+  fetchAnswers(function(list) {
+    var rows = [['時間', '座號', '姓名', '題型', '算式', '學生作答', '正確答案', '是否答對', '是否重練', '是否突破3倍', '是否步驟鷹架']];
+    for (var i = list.length - 1; i >= 0; i--) {
+      var a = list[i], d = new Date(a.ts || Date.now());
+      var ts = d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2) + ' ' + ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2) + ':' + ('0' + d.getSeconds()).slice(-2);
+      rows.push([ts, a.seatNo, a.name, a.typeName, a.expr, a.chosen, a.correctAns, a.isCorrect ? '對' : '錯', a.isRetry ? '是' : '否', a.isBreakthrough ? '是' : '否', a.usedScaffold ? '是' : '否']);
+    }
+    dlCSV('星際基地_逐題作答明細_' + (code || 'room') + '.csv', rows);
+    toast('已下載逐題作答明細 CSV');
+  });
+}
+
+// =========================================================================
+// 十三、彩帶煙火動畫
+// =========================================================================
+function startConf(isGold) {
+  var cv = $('conf-cv'); cv.classList.remove('hidden');
+  cv.width = window.innerWidth; cv.height = window.innerHeight;
+  var cx = cv.getContext('2d'), ps = [];
+  var pal = isGold ? ['#FDE047','#F59E0B','#38BDF8','#FFFFFF','#FB923C'] : ['#22C55E','#38BDF8','#FDE047','#A855F7'];
+  for (var i = 0; i < 130; i++) {
+    ps.push({ x: Math.random() * cv.width, y: Math.random() * -cv.height, s: 6 + Math.random() * 9, v: 2.5 + Math.random() * 4.5, c: pal[i % pal.length] });
+  }
+  if (confT) clearInterval(confT);
+  confT = setInterval(function() {
+    cx.clearRect(0, 0, cv.width, cv.height);
+    for (var i = 0; i < ps.length; i++) {
+      var p = ps[i]; p.y += p.v; if (p.y > cv.height) p.y = -10;
+      cx.fillStyle = p.c; cx.fillRect(p.x, p.y, p.s, p.s * 0.65);
+    }
+  }, 30);
+}
+function stopConf() {
+  if (confT) { clearInterval(confT); confT = null; }
+  if ($('conf-cv')) $('conf-cv').classList.add('hidden');
+}
+
+// =========================================================================
+// 十四、啟動初始化
+// =========================================================================
+window.onload = function() {
+  initFB();
+  bindPadEvents();
+  var m = window.location.search.match(/[?&]room=([A-Za-z0-9]{4,6})/);
+  if (m && m[1]) {
+    $('in-room').value = m[1].toUpperCase();
+    showJoin();
+  }
+};
+</script>
+</body>
+</html>
